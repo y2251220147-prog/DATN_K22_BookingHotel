@@ -10,11 +10,11 @@ export class ModelAi extends LLM {
   //grok-4.1-fast
   //gpt-5.4-mini-2026-03-17
   _llmType() {
-    return "gpt-4o-mini";
+    return "gemini-3-flash";
   }
 
   async _call(prompt, options = {}) {
-    const url = `https://gpt4.shupremium.com/v1/chat/completions`;
+    const url = `https://api1.shupremium.com/v1/chat/completions`;
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -24,7 +24,7 @@ export class ModelAi extends LLM {
           Authorization: `Bearer ${this.apiKey}`,
         },
         body: JSON.stringify({
-          model: "gpt-4o-mini",
+          model: "gemini-3-flash",
           ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
           ...(options.json ? { response_format: { type: "json_object" } } : {}),
           messages: [{ role: "user", content: prompt }],

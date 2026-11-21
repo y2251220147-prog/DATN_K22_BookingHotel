@@ -1,14 +1,14 @@
 "use client";
+import MarkDown from "@/hook/MarkDown";
+import { useChatDragStore } from "@/hook/useChatDragStore";
+import { useChatSession } from "@/hook/useChatSession";
+import axiosInstance from "@/lib/axios";
 import { URL_API } from "@/lib/fetcher";
-import axios from "axios";
-import { useState, useRef, useEffect } from "react";
 import { PaperAirplaneIcon } from "@heroicons/react/24/outline";
+import axios from "axios";
 import { Maximize, X } from "lucide-react";
 import Image from "next/image";
-import MarkDown from "@/hook/MarkDown";
-import axiosInstance from "@/lib/axios";
-import { useChatSession } from "@/hook/useChatSession";
-import { useChatDragStore } from "@/hook/useChatDragStore";
+import { useEffect, useRef, useState } from "react";
 
 interface ChatMessage {
   lc: number;
@@ -229,7 +229,7 @@ export default function ChatBoxAL() {
             ) : (
               /* ── Messages list ──────────────────────────────────────────── */
               <>
-                {history.map((m, i) => {
+                {history?.map((m, i) => {
                   const isUser = m.id.includes("HumanMessage");
                   const isAssistant = m.id.includes("AIMessage");
                   const text = m.kwargs?.content || "";
@@ -251,11 +251,10 @@ export default function ChatBoxAL() {
                       )}
                       <div
                         className={`max-w-[85%] rounded-lg px-3 py-1
-                        ${
-                          isUser
+                        ${isUser
                             ? "bg-blue-500 text-white rounded-br-none text-end"
                             : "bg-white border border-gray-100 text-gray-800 rounded-bl-none shadow-sm"
-                        }`}
+                          }`}
                       >
                         <MarkDown>{text}</MarkDown>
                       </div>
