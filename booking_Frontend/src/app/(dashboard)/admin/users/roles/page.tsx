@@ -1,9 +1,8 @@
 "use client";
-import React from "react";
-import RoleTable from "./components/RoleTable";
-import useSWR from "swr";
 import { URL_API } from "@/lib/fetcher";
+import useSWR from "swr";
 import RoleAdd from "./components/RoleAdd";
+import RoleTable from "./components/RoleTable";
 
 const Page = () => {
   const { data } = useSWR(`${URL_API}/api/role`);

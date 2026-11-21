@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import toast from "react-hot-toast";
 import axios from "axios";
 import Mutate from "@/hook/Mutate";
+import { getRoleLabel } from "@/app/(dashboard)/admin/users/roles/components/role";
 interface IPermissonEmployee {
   isOpen: boolean;
   setIsOpen: (value: boolean) => void;
@@ -68,7 +69,7 @@ const PermissionEmployee = ({
             </option>
             {data?.map((role: { id: string; name: string }) => (
               <option key={role.id} value={role.id}>
-                {role.name}
+                {getRoleLabel(role.name)}
               </option>
             ))}
           </select>

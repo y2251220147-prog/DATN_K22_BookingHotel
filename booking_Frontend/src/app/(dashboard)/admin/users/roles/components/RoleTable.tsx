@@ -1,17 +1,5 @@
 "use client";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import {
   Table,
   TableBody,
   TableCell,
@@ -19,12 +7,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import axiosInstance from "@/lib/axios";
 import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import React, { useState } from "react";
-import toast from "react-hot-toast";
-import useSWR from "swr";
-import { PERM_LABELS } from "./role";
+import { getRoleLabel, PERM_LABELS } from "./role";
 import RoleDeleteButton from "./RoleDeleteButton";
 
 interface Role {
@@ -88,7 +73,7 @@ const RoleTable = ({ roles }: RoleTableProps) => {
                   </button>
                 </TableCell>
                 <TableCell className="font-semibold text-gray-900">
-                  {role.name}
+                  {getRoleLabel(role.name)}
                 </TableCell>
                 <TableCell>
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">

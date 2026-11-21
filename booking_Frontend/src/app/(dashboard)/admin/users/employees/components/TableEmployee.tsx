@@ -31,6 +31,7 @@ import EmployeeRoleAction from "./EmployeeRoleAction";
 import SearchForm from "@/app/(dashboard)/components/searchPage/SearchForm";
 import Mutate from "@/hook/Mutate";
 import { translateDepartment, translateUserStatus } from "@/lib/translate";
+import { getRoleLabel } from "@/app/(dashboard)/admin/users/roles/components/role";
 import { Department, Position } from "../../../profile/components/employee";
 import UpdateEmployee from "./UpdateEmployee";
 
@@ -172,8 +173,11 @@ const TableEmployee = ({
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <p className={`${employee.employee?.roles[0]?.role ? "bg-green-500 text-white " : "bg-red-400 text-white "} text-xs rounded-full w-fit p-1`}>{employee.employee?.roles[0]?.role?.name ||
-                      "vui lòng phân quyền"}</p>
+                    <p className={`${employee.employee?.roles[0]?.role ? "bg-green-500 text-white " : "bg-red-400 text-white "} text-xs rounded-full w-fit p-1`}>
+                      {employee.employee?.roles[0]?.role?.name
+                        ? getRoleLabel(employee.employee.roles[0].role.name)
+                        : "Chưa phân quyền"}
+                    </p>
                   </TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>

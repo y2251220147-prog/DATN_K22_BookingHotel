@@ -1,10 +1,15 @@
+import { ROLE_LABEL, type Role } from "@/lib/roles";
+
 export const ROLE_OPTIONS = [
-  { value: "ADMIN", label: "General Manager - Tổng Quản Lý" },
-  { value: "MANAGER", label: "Manager - Quản Lý" },
-  { value: "FRONT_DESK", label: "Front Desk - Lễ Tân" },
-  { value: "MAINTENANCE", label: "Maintenance - Bảo Trì" },
-  { value: "MARKETING", label: "Marketing - Marketing" },
+  { value: "ADMIN", label: "ADMIN (Quản trị viên)" },
+  { value: "MANAGER", label: "MANAGER (Quản lý)" },
+  { value: "FRONT_DESK", label: "FRONT_DESK (NV lễ tân)" },
+  { value: "MAINTENANCE", label: "MAINTENANCE (NV bảo trì)" },
+  { value: "MARKETING", label: "MARKETING (NV tiếp thị)" },
 ] as const;
+
+export const getRoleLabel = (role: string): string =>
+  ROLE_LABEL[role as Role] ?? role;
 
 type RoleOption = (typeof ROLE_OPTIONS)[number]["value"];
 

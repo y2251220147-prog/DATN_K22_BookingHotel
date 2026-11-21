@@ -14,9 +14,9 @@ export const DEFAULT_REDIRECT: Record<Role, string> = {
 };
 
 export const ROLE_LABEL: Record<Role, string> = {
-  ADMIN: "Admin",
-  MANAGER: "Quản lý",
-  FRONT_DESK: "Lễ tân",
-  MAINTENANCE: "Bảo trì",
-  MARKETING: "Marketing",
+  ADMIN: "ADMIN (Quản trị viên)",
+  MANAGER: "MANAGER (Quản lý)",
+  FRONT_DESK: "FRONT_DESK (NV lễ tân)",
+  MAINTENANCE: "MAINTENANCE (NV bảo trì)",
+  MARKETING: "MARKETING (NV tiếp thị)",
 };
