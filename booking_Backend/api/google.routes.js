@@ -1,6 +1,7 @@
 import { Router } from "express";
 import passport from "passport";
 import jwt from "jsonwebtoken";
+import { authCookieOptions } from "../helper/setTokenCookies.js";
 
 const GoogleRouter = Router();
 
@@ -29,11 +30,7 @@ GoogleRouter.get(
       { expiresIn: "1d" }
     );
 
-    res.cookie("token", accessToken, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: false, // local dev
-    });
+    res.cookie("token", accessToken, authCookieOptions);
 
     return res.redirect(
       `${process.env.FRONTEND_URL}/auth/google/callback?token=${accessToken}`

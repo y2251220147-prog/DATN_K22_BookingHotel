@@ -1,4 +1,7 @@
-import { setTokenCookies } from "../helper/setTokenCookies.js";
+import {
+  authCookieOptions,
+  setTokenCookies,
+} from "../helper/setTokenCookies.js";
 import { prisma } from "../lib/client.js";
 import { hasUserPermission } from "../lib/hasUserPermission.js";
 import {
@@ -65,15 +68,11 @@ export async function loginController(req, res) {
     }
     const maxAgeChange = remember ? 20 * 60 * 1000 : 15 * 60 * 1000;
     res.cookie("token", accessToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
+      ...authCookieOptions,
       maxAge: maxAgeChange,
     });
     res.cookie("refreshToken", refreshToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
+      ...authCookieOptions,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -371,18 +370,8 @@ export async function refreshToken(req, res) {
 
 export async function logout(req, res) {
   try {
-    res.clearCookie("token", {
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
-      path: "/",
-    });
-    res.clearCookie("refreshToken", {
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
-      path: "/",
-    });
+    res.clearCookie("token", authCookieOptions);
+    res.clearCookie("refreshToken", authCookieOptions);
     return res.status(200).json({ message: "Đăng xuất thành công" });
   } catch (error) {
     return res.status(500).json({ message: error.message });

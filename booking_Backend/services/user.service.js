@@ -96,7 +96,9 @@ export async function login({ email, password, remember }) {
   }
 
   let role = null;
-  if (user.userType === "EMPLOYEE" && user.employee) {
+  if (user.userType === "ADMIN") {
+    role = "ADMIN";
+  } else if (user.userType === "EMPLOYEE" && user.employee) {
     role = user.employee.roles[0]?.role?.name || "";
   }
 

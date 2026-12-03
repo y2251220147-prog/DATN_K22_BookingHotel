@@ -1,5 +1,8 @@
 import { LLM } from "@langchain/core/language_models/llms";
 
+const MODEL_NAME = process.env.AI_MODEL || "gemini-2.5-flash";
+const API_BASE_URL = (process.env.AI_BASE_URL || "https://api1.shupremium.com/v1").replace(/\/+$/, "");
+
 export class ModelAi extends LLM {
   constructor(fields = {}) {
     super(fields);
@@ -10,11 +13,11 @@ export class ModelAi extends LLM {
   //grok-4.1-fast
   //gpt-5.4-mini-2026-03-17
   _llmType() {
-    return "gemini-3-flash";
+    return MODEL_NAME;
   }
 
   async _call(prompt, options = {}) {
-    const url = `https://api1.shupremium.com/v1/chat/completions`;
+    const url = `${API_BASE_URL}/chat/completions`;
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -24,7 +27,7 @@ export class ModelAi extends LLM {
           Authorization: `Bearer ${this.apiKey}`,
         },
         body: JSON.stringify({
-          model: "gemini-3-flash",
+          model: MODEL_NAME,
           ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
           ...(options.json ? { response_format: { type: "json_object" } } : {}),
           messages: [{ role: "user", content: prompt }],

@@ -17,6 +17,19 @@ interface ChatMessage {
   kwargs: { content: string };
 }
 
+function normalizeChatHistory(value: unknown): ChatMessage[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.filter(
+    (message): message is ChatMessage =>
+      !!message &&
+      typeof message === "object" &&
+      Array.isArray((message as ChatMessage).id) &&
+      !!(message as ChatMessage).kwargs &&
+      typeof (message as ChatMessage).kwargs.content === "string",
+  );
+}
+
 // ── Gợi ý nhanh ───────────────────────────────────────────────────────────────
 const SUGGESTIONS = [
   {
@@ -70,7 +83,9 @@ export default function ChatBoxAL() {
     axiosInstance
       .post("/api/chatai/", { sessionId, message: "" })
       .then((res) => {
-        if (res.data?.history) setHistory(res.data.history);
+        if (res.data?.history) {
+          setHistory(normalizeChatHistory(res.data.history));
+        }
       })
       .catch(console.error);
   }, [isOpen]);
@@ -89,16 +104,20 @@ export default function ChatBoxAL() {
       id: ["langchain_core", "messages", "HumanMessage"],
       kwargs: { content: msg },
     };
-    setHistory((prev) => [...prev, optimistic]);
+    setHistory((prev) => [...normalizeChatHistory(prev), optimistic]);
 
     try {
       const res = await axios.post(`${URL_API}/api/chatai`, {
         message: msg,
         sessionId,
       });
-      if (res.data) setHistory(res.data.history);
+      if (res.data?.history) {
+        setHistory(normalizeChatHistory(res.data.history));
+      }
     } catch {
-      setHistory((prev) => prev.filter((m) => m.lc !== optimistic.lc));
+      setHistory((prev) =>
+        normalizeChatHistory(prev).filter((m) => m.lc !== optimistic.lc),
+      );
     } finally {
       setIsLoading(false);
     }
