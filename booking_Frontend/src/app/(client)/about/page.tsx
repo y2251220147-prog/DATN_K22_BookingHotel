@@ -132,7 +132,7 @@ const AboutPage = async () => {
               Since 2025 · Đà Nẵng
             </span>
 
-            <h1 className="font-serif text-5xl lg:text-7xl font-medium text-white leading-[1.1] mb-6">
+            <h1 className="text-5xl lg:text-7xl font-medium text-white leading-[1.1] mb-6">
               Nghỉ dưỡng
               <br />
               <span className="text-amber-400">đẳng cấp</span>
@@ -212,7 +212,7 @@ const AboutPage = async () => {
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-500">
             Về chúng tôi
           </span>
-          <h2 className="font-serif text-4xl lg:text-5xl font-medium text-slate-900 mt-3 mb-7 leading-tight">
+          <h2 className="text-4xl lg:text-5xl font-medium text-slate-900 mt-3 mb-7 leading-tight">
             Hơn một chỗ nghỉ ngơi —<br />
             <span className="text-amber-500">một trải nghiệm sống</span>
           </h2>
@@ -278,7 +278,7 @@ const AboutPage = async () => {
             <span className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-500">
               Dịch vụ
             </span>
-            <h2 className="font-serif text-3xl lg:text-4xl font-medium text-slate-900 mt-2">
+            <h2 className="text-3xl lg:text-4xl font-medium text-slate-900 mt-2">
               Đầy đủ tiện ích cao cấp
             </h2>
           </div>
@@ -311,7 +311,7 @@ const AboutPage = async () => {
           items-center justify-between gap-6"
         >
           <div>
-            <h2 className="font-serif text-3xl lg:text-4xl font-medium text-black">
+            <h2 className="text-3xl lg:text-4xl font-medium text-black">
               Sẵn sàng cho kỳ nghỉ trong mơ?
             </h2>
             <p className="text-black/60 mt-2">

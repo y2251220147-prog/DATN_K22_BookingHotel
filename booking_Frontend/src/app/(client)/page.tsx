@@ -22,8 +22,6 @@ const TestimonialCarousel = dynamic(
 const HotelShowcaseSection = dynamic(
   () => import("./components/main/Hotelshowcasesection"),
 );
-const ChatBoxAL = dynamic(() => import("./components/main/ChatBoxAl"));
-const ChatBox = dynamic(() => import("./components/main/ChatBox"));
 const Footer2 = dynamic(() => import("./components/footer/foorter2"));
 // Map Wrapper bạn đã dynamic ngầm rồi nhưng nhúng dynamic ở đây giúp tách code ra riêng rẻ hẳn
 const HotelMapWrapper = dynamic(
@@ -43,8 +41,6 @@ const Page = () => {
       <HotelShowcaseSection />
       <HotelShow />
       <HotelHighlightsServer />
-      <ChatBoxAL />
-      <ChatBox />
       <HotelMapWrapper />
       <TestimonialCarousel />
       <Footer2 />

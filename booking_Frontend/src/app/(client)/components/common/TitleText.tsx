@@ -40,7 +40,7 @@ const TitleText = ({ title, tilteSub, align = "left" }: Iprops) => {
         </div>
 
         {/* Main heading */}
-        <h2 className="font-serif font-medium text-2xl md:text-4xl text-gray-900 leading-tight">
+        <h2 className="font-medium text-2xl md:text-4xl text-gray-900 leading-tight">
           {tilteSub}
         </h2>
       </div>

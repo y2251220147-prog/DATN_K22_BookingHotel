@@ -38,7 +38,7 @@ interface DetailRoomsProps {
   };
 }
 const SectionTitle = ({ children }: { children: React.ReactNode }) => (
-  <h2 className="flex items-center gap-3 font-serif text-2xl lg:text-3xl font-medium text-gray-900 mb-6">
+  <h2 className="flex items-center gap-3 text-2xl lg:text-3xl font-medium text-gray-900 mb-6">
     <span className="w-[3px] h-7 rounded-sm bg-blue-600 shrink-0" />
     {children}
   </h2>
@@ -52,7 +52,7 @@ const DetailRooms: React.FC<DetailRoomsProps> = ({ room, seasonPrice }) => {
         <div className="relative">
           <div className="flex flex-row justify-between items-start md:items-center border-b pb-8 border-gray-200">
             <div className="mb-4 md:mb-0">
-              <h1 className="text-2xl md:text-3xl lg:text-4xl font-serif text-gray-900 mb-2 text-balance">
+              <h1 className="text-2xl md:text-3xl lg:text-4xl text-gray-900 mb-2 text-balance">
                 {room.roomType.name}
               </h1>
               <p className="text-lg text-gray-600 font-light">
@@ -114,7 +114,7 @@ const DetailRooms: React.FC<DetailRoomsProps> = ({ room, seasonPrice }) => {
                   />
                   <div className="absolute bottom-0 left-0 p-8 z-20 text-white">
                     <div className="bg-black/30 backdrop-blur-sm rounded-lg p-4 inline-block">
-                      <h2 className="text-2xl lg:text-3xl font-serif mb-1 tracking-wide">
+                      <h2 className="text-2xl lg:text-3xl mb-1 tracking-wide">
                         {room.roomType.name}
                       </h2>
                       <p className="text-lg font-light opacity-90">

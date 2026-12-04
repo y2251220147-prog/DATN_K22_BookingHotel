@@ -8,7 +8,7 @@ import { SidebarProvider } from "./(dashboard)/context/contextAdmin";
 import UserProvider from "./(dashboard)/context/UserProvider";
 
 const beVietnamPro = Be_Vietnam_Pro({
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-bevietnam", // dùng với Tailwind nếu muốn
 });
@@ -24,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning={true}>
+    <html lang="vi" suppressHydrationWarning={true}>
       <body className={`${beVietnamPro.className} ${beVietnamPro.variable}`}>
         <Toaster />
         <main id="root">
