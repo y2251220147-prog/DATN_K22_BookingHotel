@@ -1,287 +1,105 @@
-# booking_Backend
+# Backend — DAU HOTEL
 
-Backend API cho hệ thống đặt phòng khách sạn, xây dựng bằng **Node.js + Express.js + Prisma + MySQL**.
+API và xử lý nghiệp vụ phía máy chủ của hệ thống đặt phòng. Ứng dụng dùng Node.js, Express, Prisma và MySQL; một số tính năng kết nối dịch vụ ngoài.
 
----
+## Yêu cầu
 
-## Mục lục
+- Node.js `24` trở lên và npm tương thích với `package-lock.json`.
+- MySQL có thể truy cập từ backend.
+- Redis và khóa dịch vụ tương ứng nếu sử dụng tính năng phụ thuộc.
 
-- [Tính năng](#tính-năng)
-- [Tech Stack](#tech-stack)
-- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
-- [Cài đặt](#cài-đặt)
-- [Biến môi trường](#biến-môi-trường)
-- [Scripts](#scripts)
-- [API Routes](#api-routes)
-- [Database Schema](#database-schema)
-- [Xác thực](#xác-thực)
+## Cài đặt và chạy
 
----
+Từ thư mục `booking_Backend`, chạy:
 
-## Tính năng
-
-- Đăng ký / Đăng nhập bằng email, Google OAuth, nhận diện khuôn mặt
-- Quản lý phòng, loại phòng, tiện nghi, giá theo mùa
-- Đặt phòng (khách hàng & nhân viên), xác nhận, hủy phòng
-- Thanh toán đa phương thức: tiền mặt, chuyển khoản, QR Code (PayOS)
-- AI chat assistant hỗ trợ tư vấn đặt phòng (LangChain + OpenAI + Google Generative AI)
-- Thống kê doanh thu, xu hướng khách hàng, phòng hiệu quả nhất
-- Thông báo realtime qua Pusher
-- Quản lý nhân viên, vai trò (RBAC), blog nội bộ
-- Ghi audit log toàn bộ hành động trong hệ thống
-- Gửi email xác nhận đặt phòng qua Nodemailer
-- Lưu trữ ảnh phòng trên Cloudinary
-
----
-
-## Tech Stack
-
-| Thành phần      | Công nghệ                                 |
-| --------------- | ----------------------------------------- |
-| Runtime         | Node.js (ES Modules)                      |
-| Framework       | Express.js 5                              |
-| ORM             | Prisma 6                                  |
-| Database        | MySQL (Aiven Cloud)                       |
-| Cache / Session | Redis (Upstash + ioredis)                 |
-| Xác thực        | JWT, Passport.js (Google OAuth), Bcryptjs |
-| Thanh toán      | PayOS                                     |
-| AI              | LangChain, OpenAI, Google Generative AI   |
-| Realtime        | Socket.io, Pusher                         |
-| Lưu trữ file    | Cloudinary                                |
-| Email           | Nodemailer                                |
-| Validation      | Zod                                       |
-| Job scheduling  | node-cron                                 |
-
----
-
-## Cấu trúc thư mục
-
-```
-booking_Backend/
-├── api/              # Định nghĩa routes (Express Router)
-├── controller/       # Xử lý request/response
-├── services/         # Business logic
-├── repositories/     # Truy vấn database qua Prisma
-├── schemas/          # Schema validation (Zod)
-├── lib/              # Tiện ích: auth, mailer, passport, AI...
-├── helper/           # Hàm tiện ích
-├── errors/           # Custom error classes
-├── enum/             # Enumerations
-├── prisma/           # Prisma schema & migrations
-├── server.js         # Entry point
-└── .env              # Biến môi trường
+```powershell
+npm ci
 ```
 
----
+Tạo `booking_Backend/.env` và cấu hình các biến cần thiết. Tối thiểu cần kết nối cơ sở dữ liệu `DATABASE_URL`, các khóa ký/xác thực và thông tin các tích hợp đang sử dụng. Không đưa file này lên Git.
 
-## Cài đặt
+Sinh Prisma Client:
 
-```bash
-# Clone repo
-git clone <repo-url>
-cd booking_Backend
-
-# Cài dependencies
-npm install
-
-# Tạo Prisma client
+```powershell
 npm run build
-
-# Khởi động dev server
-npm run server
 ```
 
-> **Yêu cầu:** Node.js >= 18, MySQL đang chạy, Redis đang chạy.
+Chạy máy chủ phát triển:
 
----
-
-## Biến môi trường
-
-Tạo file `.env` tại thư mục gốc với các biến sau:
-
-```env
-# Database
-DATABASE_URL=mysql://user:password@host:port/dbname
-
-# JWT
-JWT_SECRET=your_jwt_secret
-
-# Google OAuth
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-GOOGLE_CALLBACK_URL=
-
-# Cloudinary
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-
-# PayOS
-PAYOS_CLIENT_ID=
-PAYOS_API_KEY=
-PAYOS_CHECKSUM_KEY=
-
-# Nodemailer
-MAIL_USER=
-MAIL_PASS=
-
-# Redis
-REDIS_URL=
-
-# Pusher
-PUSHER_APP_ID=
-PUSHER_KEY=
-PUSHER_SECRET=
-PUSHER_CLUSTER=
-
-# OpenAI
-OPENAI_API_KEY=
-
-# Google AI
-GOOGLE_API_KEY=
-
-# App
-PORT=3000
-CLIENT_URL=http://localhost:3000
+```powershell
+npm run dev
 ```
 
----
+Máy chủ mặc định dùng cổng `5000`. Mở `http://localhost:5000` để xem phản hồi kiểm tra trạng thái.
 
-## Scripts
+## Cấu hình môi trường
 
-```bash
-npm start          # Chạy production
-npm run server     # Chạy development (nodemon)
-npm run build      # Generate Prisma client
+Tạo file `.env` tại thư mục backend. Các tên biến được ứng dụng đọc:
+
+| Biến | Mục đích |
+| --- | --- |
+| `PORT` | Cổng lắng nghe; mặc định `5000`. |
+| `DATABASE_URL` | Chuỗi kết nối MySQL dùng bởi Prisma. |
+| `FRONTEND_URL` | Địa chỉ frontend dùng cho CORS và một số liên kết/callback. |
+| `BACKEND_URL` | Địa chỉ backend dùng trong cấu hình Google OAuth. |
+| `JWT_SECRET`, `REFRESH_TOKEN_SECRET`, `SESSION_SECRET` | Bí mật dùng cho JWT, refresh token và session. |
+| `COOKIE_SECURE` | Đặt `true` khi cookie cần cờ Secure qua HTTPS; với HTTP chỉ dùng `false` trong môi trường phù hợp. |
+| `PasswordRedis` | Thông tin xác thực Redis Cloud được repository Redis hiện tại đọc. |
+| `EMAIL_USER`, `EMAIL_PASS` | Tài khoản gửi email. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Đăng nhập Google OAuth. |
+| `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Thanh toán PayOS. |
+| `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET` | Thông báo thời gian thực từ máy chủ. |
+| `API_KEY_AI`, `AI_MODEL`, `AI_BASE_URL` | Khóa, tên model và địa chỉ API cho chatbot AI. |
+| `OPENAI_API_KEY` | Khóa OpenAI cho các luồng thử nghiệm/tích hợp đọc biến này. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Kết nối Upstash trong các chức năng có dùng Redis REST. |
+| `GOOGLEMAP_API_KEY`, `UNSPLASH_ACCESS_KEY` | Tích hợp bản đồ và hình ảnh ở các chức năng liên quan. |
+
+Không ghi giá trị bí mật vào README, mã nguồn, ảnh chụp hoặc Git. Chỉ cấu hình khóa của dịch vụ mà bạn thực sự sử dụng. Thay đổi biến môi trường thường yêu cầu khởi động lại backend/container.
+
+## Lệnh có sẵn
+
+| Lệnh | Công dụng |
+| --- | --- |
+| `npm start` | Chạy máy chủ. |
+| `npm run dev` | Chạy máy chủ phát triển bằng nodemon. |
+| `npm run build` | Sinh Prisma Client. |
+| `npm run lint` | Kiểm tra ESLint. |
+| `npm run check` | Chạy lint và build. |
+
+## Cơ sở dữ liệu
+
+Schema Prisma nằm tại `prisma/schema.prisma`; provider hiện tại là MySQL. Lệnh `npm run build` sinh Prisma Client.
+
+Với cơ sở dữ liệu phát triển mới và rỗng, có thể đồng bộ schema bằng:
+
+```powershell
+npx prisma db push
 ```
 
----
+Lệnh này thay đổi cấu trúc cơ sở dữ liệu. Trước khi chạy với dữ liệu quan trọng, hãy xem xét schema và sao lưu. Không chạy lệnh này tùy tiện trên cơ sở dữ liệu production.
 
-## API Routes
+## Nhóm API
 
-Base URL: `/api`
+Các nhóm route được đăng ký trong `server.js`:
 
-### Auth (`/api/auth`)
+| Đường dẫn | Chức năng |
+| --- | --- |
+| `/api/auth` | Đăng nhập, đăng ký và xác thực. |
+| `/api/amenity`, `/api/roomtype`, `/api/room` | Tiện nghi và quản lý phòng. |
+| `/api/booking`, `/api/payment` | Đặt phòng và thanh toán. |
+| `/api/discount`, `/api/seasonal`, `/api/maintenance` | Khuyến mãi, giá theo mùa và bảo trì. |
+| `/api/review`, `/api/blog` | Đánh giá và bài viết. |
+| `/api/role`, `/api/dashboard` | Phân quyền và thống kê. |
+| `/api/chatai` | Trợ lý AI. |
 
-| Method | Endpoint               | Mô tả                    | Auth     |
-| ------ | ---------------------- | ------------------------ | -------- |
-| POST   | `/signUp`              | Đăng ký tài khoản        | —        |
-| POST   | `/login`               | Đăng nhập email/mật khẩu | —        |
-| POST   | `/login/face`          | Đăng nhập khuôn mặt      | —        |
-| POST   | `/forgot-password`     | Quên mật khẩu            | —        |
-| POST   | `/reset-password`      | Đặt lại mật khẩu         | —        |
-| POST   | `/refresh-token`       | Làm mới access token     | —        |
-| GET    | `/user`                | Thông tin user hiện tại  | Customer |
-| POST   | `/createCustomer`      | Tạo khách hàng           | Employee |
-| PUT    | `/customer/:id`        | Cập nhật khách hàng      | —        |
-| POST   | `/user/changePassword` | Đổi mật khẩu             | Customer |
-| GET    | `/logOut`              | Đăng xuất                | —        |
-| GET    | `/employee`            | Danh sách nhân viên      | Employee |
-| POST   | `/employee`            | Tạo nhân viên            | —        |
-| PUT    | `/employee/:id`        | Cập nhật nhân viên       | Employee |
-| GET    | `/google`              | Đăng nhập Google         | —        |
-| GET    | `/google/callback`     | Google OAuth callback    | —        |
+## Docker
 
-### Rooms (`/api/room`)
+`Dockerfile` dùng Node.js 24 trên Debian slim, cài dependencies theo lockfile, sinh Prisma Client và chạy `npm start` ở cổng `5000`. Cần cung cấp biến môi trường cho container và bảo đảm MySQL/Redis có thể truy cập. Cấu hình Compose và reverse proxy phụ thuộc hạ tầng triển khai; không có Compose tổng ở thư mục backend.
 
-| Method | Endpoint            | Mô tả                       |
-| ------ | ------------------- | --------------------------- |
-| GET    | `/`                 | Danh sách phòng (nhân viên) |
-| GET    | `/customer`         | Phòng khả dụng (khách hàng) |
-| GET    | `/calculate-price`  | Tính giá phòng theo mùa     |
-| GET    | `/:id/booked-dates` | Ngày đã đặt của phòng       |
-| POST   | `/`                 | Tạo phòng mới               |
-| PUT    | `/:id`              | Cập nhật phòng              |
-| POST   | `/images/:id`       | Thêm ảnh phòng              |
-| DELETE | `/images/:id`       | Xóa ảnh phòng               |
+## Khắc phục nhanh
 
-### Bookings (`/api/booking`)
-
-| Method | Endpoint         | Mô tả                         |
-| ------ | ---------------- | ----------------------------- |
-| GET    | `/`              | Tất cả đặt phòng              |
-| GET    | `/bookingUser`   | Đặt phòng của user hiện tại   |
-| POST   | `/`              | Tạo đặt phòng (khách hàng)    |
-| POST   | `/employee`      | Tạo đặt phòng (nhân viên)     |
-| PUT    | `/:id`           | Xác nhận trạng thái đặt phòng |
-| PUT    | `/cancelled/:id` | Hủy đặt phòng                 |
-| DELETE | `/:id`           | Xóa đặt phòng                 |
-
-### Payments (`/api/payment`)
-
-| Method | Endpoint         | Mô tả                       |
-| ------ | ---------------- | --------------------------- |
-| POST   | `/`              | Tạo thanh toán (khách hàng) |
-| POST   | `/employee`      | Tạo thanh toán (nhân viên)  |
-| POST   | `/webhook/payos` | Webhook callback PayOS      |
-
-### AI Chat (`/api/chatai`)
-
-| Method | Endpoint         | Mô tả                    |
-| ------ | ---------------- | ------------------------ |
-| POST   | `/`              | Chat với AI assistant    |
-| POST   | `/generate-post` | AI tạo bài blog          |
-| POST   | `/mini-stats`    | AI tổng hợp thống kê     |
-| POST   | `/voice/parse`   | Phân tích lệnh giọng nói |
-| GET    | `/tts`           | Text-to-speech           |
-
-### Dashboard (`/api/dashboard`)
-
-| Method | Endpoint                   | Mô tả                    |
-| ------ | -------------------------- | ------------------------ |
-| GET    | `/`                        | Thống kê tổng quan       |
-| GET    | `/revenue-total-month`     | Doanh thu theo tháng     |
-| GET    | `/customer-count-by-month` | Xu hướng khách hàng      |
-| GET    | `/revenue-online-offline`  | Doanh thu online/offline |
-| GET    | `/top-rooms`               | Phòng hiệu quả nhất      |
-
-> Các route khác: `/api/amenity`, `/api/roomtype`, `/api/discount`, `/api/review`, `/api/maintenance`, `/api/role`, `/api/blog`, `/api/seasonal`
-
----
-
-## Database Schema
-
-Các model chính trong Prisma:
-
-| Model               | Mô tả                                              |
-| ------------------- | -------------------------------------------------- |
-| `User`              | Tài khoản người dùng (CUSTOMER / EMPLOYEE / ADMIN) |
-| `Customer`          | Thông tin khách hàng                               |
-| `Employee`          | Thông tin nhân viên, phòng ban                     |
-| `Room`              | Phòng khách sạn với trạng thái, giá                |
-| `RoomType`          | Loại phòng, sức chứa, tiện nghi                    |
-| `Booking`           | Đặt phòng với trạng thái (PENDING → CHECKED_OUT)   |
-| `BookingItem`       | Từng phòng trong một đặt phòng                     |
-| `Payment`           | Thanh toán, phương thức, trạng thái                |
-| `Review`            | Đánh giá của khách sau khi checkout                |
-| `SeasonalRate`      | Hệ số giá theo mùa                                 |
-| `MaintenanceRecord` | Lịch bảo trì phòng                                 |
-| `Role`              | Vai trò nhân viên với permission JSON              |
-| `AuditLog`          | Log hành động người dùng                           |
-| `BlogPost`          | Bài viết blog của nhân viên                        |
-| `Discount`          | Mã giảm giá                                        |
-
----
-
-## Xác thực
-
-### JWT
-
-- **Access token:** hết hạn sau 15 phút (20 phút nếu "Remember me")
-- **Refresh token:** hết hạn sau 7 ngày
-- Truyền qua header `Authorization: Bearer <token>` hoặc cookie
-
-### Google OAuth 2.0
-
-- Tích hợp Passport.js, tự động tạo tài khoản Customer khi đăng nhập lần đầu
-- Callback trả về token qua query string
-
-### Nhận diện khuôn mặt
-
-- Face descriptor lưu trong bảng `User`
-- Hỗ trợ thêm / xóa descriptor qua API
-
-### RBAC (Role-Based Access Control)
-
-- 3 loại middleware: `authCustomer`, `authEmployee`, `authAdmin`
-- Permission lưu dạng JSON trong bảng `Role`, gắn cho nhân viên qua `EmployeeRole`
+- **Không kết nối được MySQL:** kiểm tra `DATABASE_URL`, quyền truy cập máy chủ và tên database.
+- **Không kết nối được Redis:** kiểm tra địa chỉ/dịch vụ Redis và thông tin xác thực đang dùng.
+- **Đăng nhập Google không quay về ứng dụng:** kiểm tra `FRONTEND_URL`, `BACKEND_URL` và callback URL trong cấu hình OAuth.
+- **Chatbot báo model hoặc key không hợp lệ:** kiểm tra `AI_BASE_URL`, `AI_MODEL` và `API_KEY_AI` theo thông tin nhà cung cấp; khởi động lại backend sau khi đổi.
+- **Frontend không gọi được API:** kiểm tra địa chỉ frontend trong `FRONTEND_URL`, cấu hình CORS và cổng backend.

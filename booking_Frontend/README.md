@@ -1,255 +1,82 @@
-# booking_Frontend
+# Frontend — DAU HOTEL
 
-Frontend cho hệ thống đặt phòng khách sạn, xây dựng bằng Next.js 15 + TypeScript + Tailwind CSS.
+Ứng dụng giao diện khách hàng và trang quản trị, xây dựng bằng Next.js App Router, React và TypeScript. Giao diện trao đổi dữ liệu với backend qua API.
 
----
+## Yêu cầu
 
-## Mục lục
+- Node.js `24` trở lên.
+- npm tương thích với `package-lock.json`.
+- Backend đang chạy và có thể truy cập từ trình duyệt.
 
-- [Tính năng](#tính-năng)
-- [Tech Stack](#tech-stack)
-- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
-- [Cài đặt](#cài-đặt)
-- [Biến môi trường](#biến-môi-trường)
-- [Scripts](#scripts)
-- [Pages & Routes](#pages--routes)
-- [Deploy với Docker](#deploy-với-docker)
+## Cài đặt và chạy
 
----
+Từ thư mục này, cài các gói cần thiết:
 
-## Tính năng
-
-### Phía khách hàng
-- Tìm kiếm & lọc phòng theo ngày, loại, giá
-- Xem chi tiết phòng, thư viện ảnh, bản đồ tích hợp (Leaflet)
-- Đặt phòng trực tuyến, thanh toán qua PayOS (QR Code)
-- Đăng ký / đăng nhập: Email, Google OAuth, nhận diện khuôn mặt
-- Voice assistant tư vấn đặt phòng bằng giọng nói (AI)
-- Chat realtime với nhân viên (Pusher + Socket.io)
-- Xem lịch sử đặt phòng, đánh giá sau checkout
-- Blog khách sạn với nội dung Markdown
-
-### Phía quản trị (Admin Dashboard)
-- Quản lý đặt phòng: danh sách, tạo thủ công, xác nhận, in hóa đơn
-- Quản lý phòng: CRUD, loại phòng, tiện nghi, lịch bảo trì
-- Định giá động theo mùa (Seasonal Rates)
-- Quản lý người dùng: khách hàng, nhân viên, vai trò & phân quyền (RBAC)
-- Viết blog với rich text editor (TipTap)
-- Quản lý đánh giá & audit log
-- Quản lý mã giảm giá
-- Thống kê & biểu đồ doanh thu (Recharts)
-- Thông báo realtime qua Pusher
-
----
-
-## Tech Stack
-
-| Thành phần | Công nghệ |
-| --- | --- |
-| Framework | Next.js 15 (App Router) |
-| Ngôn ngữ | TypeScript 5 |
-| Styling | Tailwind CSS 4, DaisyUI 5 |
-| UI Components | Shadcn/ui, Radix UI |
-| State Management | Zustand 5 |
-| Data Fetching | SWR 2, Axios |
-| Realtime | Pusher.js, Socket.io-client |
-| Xác thực | JWT (jose, jwt-decode), Google OAuth |
-| Nhận diện khuôn mặt | face-api.js |
-| Upload file | Uploadthing |
-| Rich Text Editor | TipTap 2, React Quill |
-| Biểu đồ | Recharts 3 |
-| Bản đồ | Leaflet + react-leaflet |
-| Lịch / Ngày | React Calendar, React DatePicker, date-fns, Moment.js |
-| QR Code | qrcode.react, react-qr-code |
-| Carousel | Swiper, Embla Carousel |
-| Animation | Framer Motion |
-| Icons | Lucide React, Heroicons, React Icons |
-
----
-
-## Cấu trúc thư mục
-
-```
-booking_Frontend/
-├── src/
-│   ├── app/
-│   │   ├── (client)/              # Giao diện khách hàng
-│   │   │   ├── page.tsx           # Trang chủ
-│   │   │   ├── layout.tsx         # Layout client
-│   │   │   ├── components/        # Header, footer, hero, chat...
-│   │   │   ├── about/             # Giới thiệu
-│   │   │   ├── gallery/           # Thư viện ảnh
-│   │   │   ├── blog/              # Blog listing & detail
-│   │   │   ├── rooms/             # Danh sách & chi tiết phòng
-│   │   │   ├── profile/           # Trang cá nhân, lịch sử đặt phòng
-│   │   │   ├── signIn/            # Đăng nhập
-│   │   │   ├── signUp/            # Đăng ký
-│   │   │   ├── forgot-password/   # Quên / đặt lại mật khẩu
-│   │   │   ├── auth/google/       # Google OAuth callback
-│   │   │   └── payment/           # Trang kết quả thanh toán
-│   │   │
-│   │   ├── (dashboard)/           # Admin dashboard (protected)
-│   │   │   └── admin/
-│   │   │       ├── page.tsx       # Dashboard tổng quan
-│   │   │       ├── bookings/      # Quản lý đặt phòng
-│   │   │       ├── rooms/         # Quản lý phòng
-│   │   │       ├── users/         # Quản lý người dùng & vai trò
-│   │   │       ├── blog/          # Quản lý blog
-│   │   │       ├── reviews/       # Đánh giá & audit log
-│   │   │       ├── discounts/     # Mã giảm giá
-│   │   │       ├── seasonal-rates/# Định giá theo mùa
-│   │   │       ├── statiscal/     # Thống kê & báo cáo
-│   │   │       └── profile/       # Hồ sơ admin
-│   │   │
-│   │   ├── api/uploadthing/       # API route upload file
-│   │   ├── layout.tsx             # Root layout
-│   │   ├── not-found.tsx          # Trang 404
-│   │   └── globals.css            # CSS toàn cục
-│   │
-│   ├── components/ui/             # Shadcn/ui components
-│   ├── hooks/                     # Custom React hooks
-│   │   ├── useUserStore.ts        # Zustand store cho user
-│   │   ├── useVoiceAssistant.ts   # Voice AI assistant
-│   │   ├── useFaceLogin.ts        # Đăng nhập khuôn mặt
-│   │   └── useChatSession.ts      # Quản lý phiên chat
-│   │
-│   ├── lib/                       # Tiện ích
-│   │   ├── axios.ts               # Axios instance + interceptors
-│   │   ├── verifyToken.ts         # Xác thực JWT
-│   │   ├── pusher.ts              # Pusher client config
-│   │   ├── formatDate.ts          # Format ngày tháng
-│   │   ├── formatPrice.ts         # Format giá tiền
-│   │   └── fetcher.ts             # SWR fetcher
-│   │
-│   └── services/
-│       └── ApiService.ts          # Các hàm gọi API
-│
-├── public/
-│   ├── images/                    # Ảnh tĩnh
-│   └── models/                    # Models face-api.js
-│
-├── next.config.ts                 # Cấu hình Next.js
-├── tailwind.config.mjs            # Cấu hình Tailwind CSS
-├── components.json                # Cấu hình Shadcn/ui
-├── Dockerfile                     # Multi-stage Docker build
-├── docker-compose.yml             # Docker Compose
-└── .env                           # Biến môi trường
+```powershell
+npm ci
 ```
 
----
+Tạo file `booking_Frontend/.env.local` và đặt địa chỉ API backend:
 
-## Cài đặt
+```env
+NEXT_PUBLIC_URL_API=http://localhost:5000
+```
 
-```bash
-# Clone repo
-git clone <repo-url>
-cd booking_Frontend
+Khởi động môi trường phát triển:
 
-# Cài dependencies
-npm install
-
-# Khởi động dev server
+```powershell
 npm run dev
 ```
 
-Mở [http://localhost:3000](http://localhost:3000) trên trình duyệt.
+Mở [http://localhost:3000](http://localhost:3000). Frontend cần backend chạy riêng ở địa chỉ đã khai báo.
 
-> Yêu cầu: Node.js >= 18, backend đang chạy tại cổng được cấu hình trong `NEXT_PUBLIC_URL_API`.
+## Cấu hình môi trường
 
----
-
-## Biến môi trường
-
-Tạo file `.env` tại thư mục gốc:
-
-```env
-# Backend API URL
-NEXT_PUBLIC_URL_API=http://localhost:5000
-
-# JWT
-JWT_SECRET=your_jwt_secret
-
-# Uploadthing
-UPLOADTHING_TOKEN=
-
-# Pusher (Realtime)
-NEXT_PUBLIC_PUSHER_KEY=
-
-# Google Sheets (nếu dùng)
-NEXT_PUBLIC_API_GGSHEET=
-NEXT_PUBLIC_GGSHEETID=
-```
-
----
-
-## Scripts
-
-```bash
-npm run dev      # Chạy development server (port 3000)
-npm run build    # Build production
-npm run start    # Chạy production server
-npm run lint     # Kiểm tra lỗi ESLint
-```
-
----
-
-## Pages & Routes
-
-### Client (`/`)
-
-| Route | Mô tả |
+| Biến | Mục đích |
 | --- | --- |
-| `/` | Trang chủ: tìm kiếm, showcase phòng, bản đồ |
-| `/about` | Giới thiệu khách sạn |
-| `/gallery` | Thư viện ảnh |
-| `/blog` | Danh sách bài viết |
-| `/blog/[slug]` | Chi tiết bài viết |
-| `/rooms/[id]` | Danh sách phòng của khách sạn |
-| `/rooms/[id]/[roomId]` | Chi tiết phòng |
-| `/profile` | Trang cá nhân |
-| `/profile/bookings` | Lịch sử đặt phòng |
-| `/profile/reviews` | Đánh giá của tôi |
-| `/profile/change-password` | Đổi mật khẩu |
-| `/signIn` | Đăng nhập |
-| `/signUp` | Đăng ký |
-| `/forgot-password` | Quên mật khẩu |
-| `/forgot-password/reset-password` | Đặt lại mật khẩu |
-| `/auth/google/callback` | Google OAuth callback |
-| `/payment/success` | Thanh toán thành công |
-| `/payment/cancel` | Thanh toán bị hủy |
+| `NEXT_PUBLIC_URL_API` | Địa chỉ gốc của backend; được dùng trong lúc build và chạy giao diện. |
+| `NEXT_PUBLIC_PUSHER_KEY` | Khóa công khai để kết nối Pusher từ trình duyệt, nếu bật tính năng realtime. |
+| `NEXT_PUBLIC_GGSHEETID` | Mã Google Sheet nếu dùng các màn hình có tích hợp Google Sheets. |
+| `NEXT_PUBLIC_API_GGSHEET` | URL API Google Sheets nếu dùng các màn hình có tích hợp Google Sheets. |
 
-### Admin Dashboard (`/admin`)
+Các biến có tiền tố `NEXT_PUBLIC_` có thể được đưa vào mã trình duyệt. Không đặt mật khẩu hoặc khóa bí mật trong các biến này. Không commit `.env.local` hay `.env`.
 
-| Route | Mô tả |
+Khi đổi `NEXT_PUBLIC_URL_API` cho Docker hoặc môi trường production, cần build lại frontend để giá trị mới được nhúng vào ứng dụng.
+
+## Lệnh có sẵn
+
+| Lệnh | Công dụng |
 | --- | --- |
-| `/admin` | Dashboard tổng quan |
-| `/admin/bookings/listbooking` | Danh sách đặt phòng |
-| `/admin/bookings/add-booking` | Tạo đặt phòng thủ công |
-| `/admin/rooms/room` | Quản lý phòng |
-| `/admin/rooms/room-types` | Loại phòng |
-| `/admin/rooms/amenities` | Tiện nghi |
-| `/admin/rooms/maintenance` | Lịch bảo trì |
-| `/admin/users/customers` | Danh sách khách hàng |
-| `/admin/users/employees` | Danh sách nhân viên |
-| `/admin/users/roles` | Vai trò & phân quyền |
-| `/admin/blog` | Quản lý blog |
-| `/admin/reviews` | Quản lý đánh giá |
-| `/admin/reviews/audit-logs` | Audit log |
-| `/admin/discounts` | Mã giảm giá |
-| `/admin/seasonal-rates` | Định giá theo mùa |
-| `/admin/statiscal` | Thống kê & biểu đồ |
-| `/admin/profile` | Hồ sơ admin |
+| `npm run dev` | Chạy máy chủ phát triển. |
+| `npm run build` | Tạo bản build production. |
+| `npm run start` | Chạy bản production đã build. |
+| `npm run typecheck` | Kiểm tra kiểu TypeScript. |
+| `npm run lint` | Kiểm tra quy tắc ESLint. |
+| `npm run check` | Chạy kiểm tra kiểu, lint và build. |
 
----
+## Cấu trúc chính
 
-## Deploy với Docker
-
-```bash
-# Build image
-docker build -t booking-frontend .
-
-# Hoặc dùng Docker Compose
-docker-compose up -d
+```text
+src/
+├── app/(client)/       # Trang và chức năng cho khách hàng
+├── app/(dashboard)/    # Trang quản trị
+├── components/         # Thành phần giao diện dùng chung
+├── hook/               # Hooks và trạng thái giao diện
+└── lib/                # Kết nối API và tiện ích
+public/                 # Hình ảnh, font và tài nguyên tĩnh
 ```
 
-Dockerfile sử dụng multi-stage build (Node 22 Alpine), output standalone, expose port 3000.
+## Docker
+
+`Dockerfile` dùng Node.js 24 Alpine và tạo bản build Next.js standalone, ứng dụng lắng nghe cổng `3000`. Docker Compose trong thư mục frontend phù hợp cho cấu hình của frontend; backend, cơ sở dữ liệu và reverse proxy cần được cấu hình riêng theo môi trường triển khai.
+
+```powershell
+docker compose up --build
+```
+
+## Khắc phục nhanh
+
+- Nếu trang không gọi được API, kiểm tra backend đang chạy và `NEXT_PUBLIC_URL_API` trỏ đúng địa chỉ/cổng.
+- Nếu vừa sửa file môi trường khi chạy `npm run dev`, hãy dừng và chạy lại frontend.
+- Nếu đổi biến `NEXT_PUBLIC_*` trong Docker, hãy build lại image frontend rồi khởi động lại container.
+- Không gửi nội dung file môi trường hoặc khóa dịch vụ lên Git hay trong ảnh chụp màn hình công khai.
