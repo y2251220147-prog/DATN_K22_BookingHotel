@@ -150,9 +150,9 @@ export default function SignInForm() {
         </div>
 
         {/* Right — Form */}
-        <div className="md:w-1/2 p-12 flex flex-col justify-center bg-linear-to-br from-white to-blue-50/30">
+        <div className="md:w-1/2 p-6 sm:p-8 lg:p-12 flex flex-col justify-center bg-linear-to-br from-white to-blue-50/30">
           {/* Header */}
-          <div className="mb-10 animate-fade-in">
+          <div className="mb-7 sm:mb-10 animate-fade-in">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 bg-linear-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center">
                 <svg
@@ -169,11 +169,11 @@ export default function SignInForm() {
                   />
                 </svg>
               </div>
-              <h3 className="text-4xl font-bold bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+              <h3 className="text-3xl sm:text-4xl font-bold bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
                 Đăng Nhập
               </h3>
             </div>
-            <p className="text-gray-600 text-lg">
+            <p className="text-gray-600 text-base sm:text-lg">
               Chào mừng bạn quay trở lại với chúng tôi
             </p>
           </div>

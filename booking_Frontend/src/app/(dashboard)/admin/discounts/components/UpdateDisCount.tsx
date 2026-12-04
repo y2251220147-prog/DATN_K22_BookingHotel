@@ -76,8 +76,8 @@ const UpdateDisCount = ({ discounts }: IUpdateDC) => {
       <Modal
         isOpen={isOpen}
         onRequestClose={() => setIsOpen(false)}
-        className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-8 rounded-lg shadow-lg w-[500px]"
-        overlayClassName="fixed inset-0 bg-black/30 bg-opacity-50"
+        className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-4 sm:p-8 rounded-lg shadow-lg w-[calc(100vw-2rem)] max-w-[500px] max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        overlayClassName="fixed inset-0 z-50 bg-black/30 bg-opacity-50 overflow-y-auto"
       >
         <h2 className="text-xl font-bold mb-4">Tạo mã giảm giá</h2>
         <form className="space-y-4" onSubmit={submitHandleUpdate}>

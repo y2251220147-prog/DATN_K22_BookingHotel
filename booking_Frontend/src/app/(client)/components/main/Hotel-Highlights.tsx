@@ -58,7 +58,7 @@ const HotelHighlightsCarousel = ({ highlights }: Props) => {
         >
           {highlights.map((highlight) => (
             <SwiperSlide key={highlight.id} className="relative max-w-6xl">
-              <div className="w-screen md:w-full shrink-0">
+              <div className="w-full shrink-0">
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="relative overflow-hidden group h-80 lg:h-120">
                     <Image

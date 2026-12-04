@@ -20,7 +20,7 @@ const BannerClient = ({ images }: BannerClientProps) => {
       keyboard={true}
       autoplay={{ delay: 5000, disableOnInteraction: false }}
       modules={[Navigation, Keyboard, Autoplay]}
-      className="mySwiper w-screen h-[50%] lg:w-full"
+      className="mySwiper w-full h-[50%]"
     >
       {images.length > 0 ? (
         images.map((image, index) => (

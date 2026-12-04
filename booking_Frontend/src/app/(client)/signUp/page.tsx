@@ -109,7 +109,7 @@ export default function SignUpForm() {
   }
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 via-indigo-50 to-purple-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-linear-to-br from-blue-50 via-indigo-50 to-purple-50 py-6 sm:py-12 px-3 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden transform transition-all duration-500 hover:shadow-blue-200/50">
         <div className="flex flex-col md:flex-row">
           {/* Left — Image */}
@@ -124,7 +124,7 @@ export default function SignUpForm() {
           </div>
 
           {/* Right — Form */}
-          <div className="md:w-3/5 p-8 md:p-12 bg-linear-to-br from-white to-blue-50/30">
+          <div className="md:w-3/5 p-5 sm:p-8 lg:p-12 bg-linear-to-br from-white to-blue-50/30">
             {/* Header */}
             <div className="mb-8 animate-fade-in">
               <div className="flex items-center gap-3 mb-4">
@@ -143,7 +143,7 @@ export default function SignUpForm() {
                     />
                   </svg>
                 </div>
-                <h2 className="text-4xl font-bold bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                <h2 className="text-3xl sm:text-4xl font-bold bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
                   Đăng Ký Tài Khoản
                 </h2>
               </div>

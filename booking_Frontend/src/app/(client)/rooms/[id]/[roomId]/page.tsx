@@ -105,7 +105,7 @@ export default function Page({
       <div className="bg-white  shadow-2xl  border border-gray-100">
         {/* Main Content */}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mx-4 x:mx-10 my-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-8 mx-3 sm:mx-4 xl:mx-10 my-4">
           {" "}
           <div className="lg:col-span-2">
             {" "}

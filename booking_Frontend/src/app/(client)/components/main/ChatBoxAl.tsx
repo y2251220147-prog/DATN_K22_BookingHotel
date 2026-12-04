@@ -147,13 +147,13 @@ export default function ChatBoxAL() {
       {/* ── FAB ────────────────────────────────────────────────────────────── */}
       {!isOpen && (
         <div
-          className="group fixed bottom-14 right-5 z-50 w-full"
+          className="group fixed bottom-14 right-3 z-50"
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
         >
           <div
             className="fixed rounded-full bg-linear-to-r animate-bounce-light from-blue-500 to-blue-600
-              text-white p-1 w-fit cursor-pointer bottom-7 lg:bottom-14 right-5"
+              text-white p-1 w-fit cursor-pointer bottom-5 right-3 sm:bottom-7 sm:right-5 lg:bottom-14"
             onClick={() => setIsOpen(true)}
             title="Hỗ trợ tìm thông tin nhanh bằng AI"
           >
@@ -181,8 +181,9 @@ export default function ChatBoxAL() {
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
           className={`fixed flex flex-col bg-white rounded-xl shadow-lg overflow-hidden z-40
-            md:mb-6 md:mr-14 h-[calc(100vh-8rem)] w-[calc(100vw-2rem)]
-            ${expand ? "max-w-6xl" : "max-w-lg"} bottom-20 right-4`}
+            bottom-3 right-2 h-[calc(100dvh-5rem)] w-[calc(100vw-1rem)]
+            sm:bottom-20 sm:right-4 sm:h-[calc(100dvh-8rem)] sm:w-[calc(100vw-2rem)] md:mb-6 md:mr-14
+            ${expand ? "sm:max-w-6xl" : "sm:max-w-lg"}`}
         >
           {/* Header */}
           <div

@@ -68,7 +68,7 @@ export default function HotelMap() {
   return (
     <div
       ref={mapDivRef}
-      className="h-[500px] md:h-[700px] w-auto md:w-full mx-4 lg:mx-0 z-0 my-10 rounded-xl shadow-inner"
+      className="h-[360px] sm:h-[500px] md:h-[700px] w-full z-0 my-6 sm:my-10 rounded-xl shadow-inner"
     />
   );
 }

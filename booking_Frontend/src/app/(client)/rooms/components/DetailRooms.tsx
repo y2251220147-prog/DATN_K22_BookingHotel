@@ -38,7 +38,7 @@ interface DetailRoomsProps {
   };
 }
 const SectionTitle = ({ children }: { children: React.ReactNode }) => (
-  <h2 className="flex items-center gap-3 text-2xl lg:text-3xl font-medium text-gray-900 mb-6">
+  <h2 className="flex items-center gap-3 text-xl sm:text-2xl lg:text-3xl font-medium text-gray-900 mb-4 sm:mb-6">
     <span className="w-[3px] h-7 rounded-sm bg-blue-600 shrink-0" />
     {children}
   </h2>
@@ -47,20 +47,20 @@ const DetailRooms: React.FC<DetailRoomsProps> = ({ room, seasonPrice }) => {
   return (
     <>
       {/* Main Content */}
-      <div className="space-y-10  md:max-h-screen overflow-auto">
+      <div className="space-y-6 sm:space-y-10 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-2">
         {/* Enhanced Header Section */}
         <div className="relative">
-          <div className="flex flex-row justify-between items-start md:items-center border-b pb-8 border-gray-200">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b pb-5 sm:pb-8 border-gray-200">
             <div className="mb-4 md:mb-0">
               <h1 className="text-2xl md:text-3xl lg:text-4xl text-gray-900 mb-2 text-balance">
                 {room.roomType.name}
               </h1>
-              <p className="text-lg text-gray-600 font-light">
+              <p className="text-base sm:text-lg text-gray-600 font-light">
                 Phòng {room.roomNumber} • Tầng {room.floor}
               </p>
             </div>
-            <div className="text-right flex mt-6">
-              <p className="text-2xl lg:text-4xl font-bold text-blue-600 mb-1">
+            <div className="text-left sm:text-right flex items-baseline mt-0 sm:mt-2">
+              <p className="text-2xl sm:text-3xl lg:text-4xl font-bold text-blue-600 mb-1">
                 {formatPrice(Number(seasonPrice.displayPrice))}
               </p>
               <span className="text-lg font-normal text-gray-500">/đêm</span>
@@ -68,7 +68,7 @@ const DetailRooms: React.FC<DetailRoomsProps> = ({ room, seasonPrice }) => {
           </div>
 
           {/* Enhanced Key Features */}
-          <div className="flex flex-wrap gap-12 mt-6">
+          <div className="flex flex-wrap gap-3 sm:gap-6 lg:gap-12 mt-4 sm:mt-6">
             <div className="flex items-center gap-2 bg-blue-50 px-4 py-2 rounded-full">
               <Users size={20} className="text-blue-600" />
               <span className="text-gray-700 font-medium">
@@ -99,7 +99,7 @@ const DetailRooms: React.FC<DetailRoomsProps> = ({ room, seasonPrice }) => {
             }}
             autoplay={{ delay: 6000, disableOnInteraction: false }}
             loop={true}
-            className="w-full h-[500px] lg:h-[650px]"
+            className="w-full h-[300px] sm:h-[420px] lg:h-[650px]"
           >
             {room.images.map((image, index) => (
               <SwiperSlide key={index}>
@@ -112,12 +112,12 @@ const DetailRooms: React.FC<DetailRoomsProps> = ({ room, seasonPrice }) => {
                     className="object-cover transition-transform duration-700 hover:scale-105"
                     priority={index === 0}
                   />
-                  <div className="absolute bottom-0 left-0 p-8 z-20 text-white">
+                  <div className="absolute bottom-0 left-0 p-3 sm:p-6 lg:p-8 z-20 text-white">
                     <div className="bg-black/30 backdrop-blur-sm rounded-lg p-4 inline-block">
-                      <h2 className="text-2xl lg:text-3xl mb-1 tracking-wide">
+                      <h2 className="text-xl sm:text-2xl lg:text-3xl mb-1 tracking-wide">
                         {room.roomType.name}
                       </h2>
-                      <p className="text-lg font-light opacity-90">
+                      <p className="text-sm sm:text-lg font-light opacity-90">
                         Không gian sang trọng & tiện nghi
                       </p>
                     </div>
@@ -128,7 +128,7 @@ const DetailRooms: React.FC<DetailRoomsProps> = ({ room, seasonPrice }) => {
           </Swiper>
 
           {/* Custom Navigation Buttons */}
-          <div className="swiper-button-prev-custom absolute left-4 top-1/2 -translate-y-1/2 z-30 bg-white/90 hover:bg-white rounded-full p-3 shadow-lg cursor-pointer transition-all duration-300">
+          <div className="swiper-button-prev-custom absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 bg-white/90 hover:bg-white rounded-full p-2 sm:p-3 shadow-lg cursor-pointer transition-all duration-300">
             <svg
               className="w-5 h-5 text-gray-700"
               fill="none"
@@ -143,7 +143,7 @@ const DetailRooms: React.FC<DetailRoomsProps> = ({ room, seasonPrice }) => {
               />
             </svg>
           </div>
-          <div className="swiper-button-next-custom absolute right-4 top-1/2 -translate-y-1/2 z-30 bg-white/90 hover:bg-white rounded-full p-3 shadow-lg cursor-pointer transition-all duration-300">
+          <div className="swiper-button-next-custom absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 bg-white/90 hover:bg-white rounded-full p-2 sm:p-3 shadow-lg cursor-pointer transition-all duration-300">
             <svg
               className="w-5 h-5 text-gray-700"
               fill="none"
@@ -163,7 +163,7 @@ const DetailRooms: React.FC<DetailRoomsProps> = ({ room, seasonPrice }) => {
         {/* Enhanced Description */}
         <div className="bg-linear-to-r bg-stone-100 rounded-2xl">
           <SectionTitle>Giới thiệu</SectionTitle>
-          <div className="bg-stone-100 border border-gray-100 rounded-2xl px-6 py-5 text-gray-600 leading-relaxed">
+          <div className="bg-stone-100 border border-gray-100 rounded-2xl px-4 sm:px-6 py-4 sm:py-5 text-gray-600 leading-relaxed">
             <MarkDown>{room.notes}</MarkDown>
           </div>
         </div>
@@ -193,7 +193,7 @@ const DetailRooms: React.FC<DetailRoomsProps> = ({ room, seasonPrice }) => {
           <SectionTitle>Chính sách</SectionTitle>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Check-in/out */}
-            <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6">
+              <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 sm:p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="bg-blue-600 p-2 rounded-full shrink-0">
                   <Clock size={18} className="text-white" />
@@ -220,7 +220,7 @@ const DetailRooms: React.FC<DetailRoomsProps> = ({ room, seasonPrice }) => {
             </div>
 
             {/* Cancellation */}
-            <div className="bg-green-50 border border-green-200 rounded-2xl p-6">
+              <div className="bg-green-50 border border-green-200 rounded-2xl p-4 sm:p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="bg-green-600 p-2 rounded-full shrink-0">
                   <Shield size={18} className="text-white" />

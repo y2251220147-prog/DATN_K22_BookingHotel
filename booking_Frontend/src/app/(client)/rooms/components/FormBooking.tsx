@@ -159,8 +159,8 @@ const FormBooking = ({ seasonPrice, room, handleFormChange }: RoomBooking) => {
 
   return (
     <div>
-      <div className="bg-gray-50 py-8 px-4 rounded-xl shadow-md sticky top-6 border border-gray-100 mt-5 ">
-        <h2 className="text-4xl font-bold text-gray-800 mb-6 text-center">
+      <div className="bg-gray-50 py-5 sm:py-8 px-3 sm:px-4 rounded-xl shadow-md lg:sticky lg:top-6 border border-gray-100 mt-3 sm:mt-5">
+        <h2 className="text-3xl sm:text-4xl font-bold text-gray-800 mb-5 sm:mb-6 text-center">
           Đặt phòng
         </h2>
         <form
@@ -226,12 +226,12 @@ const FormBooking = ({ seasonPrice, room, handleFormChange }: RoomBooking) => {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 xl:grid-cols-2 mx-5  items-center gap-6">
-              <div className=" flex flex-col xl:flex-row items-center gap-2 mt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 items-start sm:items-center gap-2 sm:gap-4 px-1 sm:px-2">
+              <div className="flex flex-row items-center gap-2 mt-1 text-sm">
                 <Square className="w-4 h-4 text-gray-400 bg-gray-400" />
                 <span>Đã có người đặt</span>
               </div>
-              <div className=" flex flex-col xl:flex-row items-center gap-2 mt-1">
+              <div className="flex flex-row items-center gap-2 mt-1 text-sm">
                 <Square className="w-4 h-4 text-green-500 bg-green-500" />
                 <span>Đã Nhận Phòng</span>
               </div>
@@ -272,18 +272,18 @@ const FormBooking = ({ seasonPrice, room, handleFormChange }: RoomBooking) => {
           </div>
           <div className="grid w-full gap-2">
             <Label htmlFor="discount">Mã giảm giá (nếu có)</Label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <Input
                 id="discount"
                 placeholder="Nhập mã giảm giá"
                 value={discountCode.toUpperCase()}
                 onChange={(e) => setDiscountCode(e.target.value)}
-                className="py-6"
+                className="py-5 sm:py-6 min-w-0"
               />{" "}
               <Button
                 type="button"
                 onClick={handleDiscountCode}
-                className="py-6"
+                className="py-5 sm:py-6 w-full sm:w-auto"
               >
                 {" "}
                 Áp Dụng
@@ -293,7 +293,7 @@ const FormBooking = ({ seasonPrice, room, handleFormChange }: RoomBooking) => {
 
           {/* Price Summary */}
           <div className="bg-white p-4 rounded-lg border border-blue-100">
-            <div className="flex justify-between mb-2">
+            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 mb-2 text-sm sm:text-base">
               <span className="text-gray-600">Giá phòng mỗi đêm:</span>
               <span className="font-medium">
                 {formatPrice(Number(seasonPrice.displayPrice))}
@@ -315,7 +315,7 @@ const FormBooking = ({ seasonPrice, room, handleFormChange }: RoomBooking) => {
             )}
 
             <div className="border-t border-gray-200 my-2 pt-2">
-              <div className="flex justify-between">
+              <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
                 <span className="font-medium">Tổng cộng:</span>
                 <span className="text-blue-600 font-bold">
                   {formatPrice(Number(formData.totalAmount)) || 0}

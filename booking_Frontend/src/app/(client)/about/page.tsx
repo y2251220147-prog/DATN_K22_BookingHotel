@@ -172,7 +172,7 @@ const AboutPage = async () => {
               <div
                 key={s.value}
                 className="bg-white/10 backdrop-blur-md border border-white/20
-                  rounded-2xl px-5 py-3 text-white min-w-[160px]"
+                  rounded-2xl px-4 sm:px-5 py-3 text-white min-w-0 sm:min-w-[160px]"
               >
                 <div className="text-2xl font-bold text-amber-400">
                   {s.value}

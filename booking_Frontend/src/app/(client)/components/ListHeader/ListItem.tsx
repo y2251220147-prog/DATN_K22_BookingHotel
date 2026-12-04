@@ -21,6 +21,10 @@ interface IRoomtype {
   name: string;
 }
 
+interface ListItemProps {
+  onNavigate?: () => void;
+}
+
 const ListItems: IListHeader[] = [
   { id: 1, link: "/", title: "Trang Chủ" },
   { id: 2, link: "#", title: "Phòng", hasDropdown: true },
@@ -29,7 +33,7 @@ const ListItems: IListHeader[] = [
   { id: 5, link: "/gallery", title: "Thư Viện ảnh" },
 ];
 
-const ListItem = () => {
+const ListItem = ({ onNavigate }: ListItemProps) => {
   const pathname = usePathname();
   const { setRoomTypes } = useRoomTypeStore();
   const { data, isLoading } = useSWR(`/api/roomtype/dropdown/list`);
@@ -73,6 +77,7 @@ const ListItem = () => {
                       <li key={item.id}>
                         <Link
                           href={`/rooms/${item.id}`}
+                          onClick={onNavigate}
                           className={`block ${pathname.startsWith(`/rooms/${item.id}`)
                             ? "text-red-500 font-semibold"
                             : ""
@@ -95,7 +100,7 @@ const ListItem = () => {
             <div className="md:hidden w-full">
               <button
                 onClick={toggleMobileDropdown}
-                className={`w-full px-6 py-3 text-base font-medium rounded-lg transition-colors duration-200 flex items-center justify-center ${pathname === item.link
+                className={`w-full min-h-12 px-6 py-3 text-base font-medium rounded-lg transition-colors duration-200 flex items-center justify-center ${pathname === item.link
                   ? "bg-teal-500 text-white"
                   : "text-white hover:text-teal-500 hover:bg-white/10"
                   }`}
@@ -124,7 +129,10 @@ const ListItem = () => {
                               ? "text-red-500 font-semibold"
                               : ""
                               } hover:bg-gray-50 px-4 text-center py-3 hover:border-l-4  transition-all duration-150`}
-                            onClick={() => setIsMobileDropdownOpen(false)}
+                            onClick={() => {
+                              setIsMobileDropdownOpen(false);
+                              onNavigate?.();
+                            }}
                           >
                             {romType.name}
                           </Link>
@@ -147,6 +155,7 @@ const ListItem = () => {
         ) : (
           <Link
             href={item.link}
+            onClick={onNavigate}
             key={item.id}
             className={`w-full md:w-auto px-6 py-3 md:py-2 text-base font-medium rounded-lg md:rounded-full transition-colors duration-200 text-center md:text-left ${pathname === item.link
               ? "bg-teal-400/60 text-white font-bold"

@@ -16,13 +16,13 @@ const HeaderTop = () => {
 
   return (
     <div className="h-8 bg-black shadow-md">
-      <div className="container mx-auto px-4 md:px-8 lg:px-52">
+      <div className="container mx-auto px-3 sm:px-4 md:px-8 xl:px-12">
         <div className="flex justify-center lg:justify-between items-center h-full text-white">
-          <div className="hidden lg:block text-xs md:text-sm font-medium tracking-wide mt-2">
+          <div className="hidden lg:block text-xs md:text-sm font-medium tracking-wide">
             Chào Mừng Bạn Đến Với Khách Sạn Của Chúng Tôi
           </div>
 
-          <div className="flex items-center space-x-4 text-sm mt-2">
+          <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm">
             {!mounted ? (
               // Lúc Server đang render (hydration), hiển thị khoảng trống ảo để giữ chỗ, chống vỡ Layout
               <div className="w-32 h-4"></div>
