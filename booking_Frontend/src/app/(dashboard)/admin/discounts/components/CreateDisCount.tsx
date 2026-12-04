@@ -29,7 +29,12 @@ const CreateDiscount = () => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === "percentage" ? parseInt(value) : value,
+      [name]:
+        name === "percentage"
+          ? parseInt(value)
+          : name === "code"
+            ? value.trimStart().toUpperCase()
+            : value,
     }));
   };
 

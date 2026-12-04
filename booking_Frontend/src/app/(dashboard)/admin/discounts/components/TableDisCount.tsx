@@ -13,15 +13,14 @@ import { IDiscount } from "../page";
 import DeleteDisCount from "./DeleteDisCount";
 import { formatDate } from "@/lib/formatDate";
 import UpdateDisCount from "./UpdateDisCount";
-import { is } from "date-fns/locale";
 
 interface TableDiscountProps {
   discounts: IDiscount[];
   isLoading?: boolean;
   setStatusFilter?: React.Dispatch<
-    React.SetStateAction<"" | "EXPIRED" | "ACTIVE">
+    React.SetStateAction<"" | "EXPIRED" | "ACTIVE" | "UPCOMING">
   >;
-  statusFilter?: "" | "EXPIRED" | "ACTIVE";
+  statusFilter?: "" | "EXPIRED" | "ACTIVE" | "UPCOMING";
 }
 
 const TableDiscount = ({
@@ -30,13 +29,21 @@ const TableDiscount = ({
   setStatusFilter,
   statusFilter,
 }: TableDiscountProps) => {
-  const getDiscountStatus = (validTo: string | Date) => {
-    return new Date(validTo) < new Date() ? "EXPIRED" : "ACTIVE";
+  const getDiscountStatus = (
+    validFrom: string | Date,
+    validTo: string | Date,
+  ) => {
+    const now = new Date();
+    if (new Date(validTo) < now) return "EXPIRED";
+    if (new Date(validFrom) > now) return "UPCOMING";
+    return "ACTIVE";
   };
   const filteredData = discounts?.filter((discount) => {
     if (statusFilter === "") return true;
 
-    return getDiscountStatus(discount.validTo) === statusFilter;
+    return (
+      getDiscountStatus(discount.validFrom, discount.validTo) === statusFilter
+    );
   });
   return (
     <div className="rounded-2xl">
@@ -66,9 +73,15 @@ const TableDiscount = ({
                 <TableCell>{formatDate(discount.validFrom)}</TableCell>
                 <TableCell>{formatDate(discount.validTo)} </TableCell>
                 <TableCell className="text-right">
-                  {getDiscountStatus(discount.validTo) === "EXPIRED" ? (
+                  {getDiscountStatus(discount.validFrom, discount.validTo) ===
+                  "EXPIRED" ? (
                     <span className="ml-2 inline-block px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full">
                       Hết hạn
+                    </span>
+                  ) : getDiscountStatus(discount.validFrom, discount.validTo) ===
+                    "UPCOMING" ? (
+                    <span className="ml-2 inline-block px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 rounded-full">
+                      Chưa bắt đầu
                     </span>
                   ) : (
                     <span className="ml-2 inline-block px-2 py-0.5 text-xs font-medium bg-green-100 text-green-700 rounded-full">

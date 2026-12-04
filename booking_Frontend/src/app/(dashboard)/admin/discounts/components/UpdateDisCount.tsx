@@ -45,7 +45,7 @@ const UpdateDisCount = ({ discounts }: IUpdateDC) => {
       if (res?.data) {
         toast.success("Đã Thay Đổi Thông Tin");
         setIsOpen(false);
-        Mutate(`${URL_API}/api/discount`);
+        Mutate(`${URL_API}/api/discount/getAll`);
       }
     } catch (error: any) {
       toast.error(error?.response?.data.message || "Lỗi thay Đổi Thông Tin");
@@ -55,7 +55,12 @@ const UpdateDisCount = ({ discounts }: IUpdateDC) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === "percentage" ? parseInt(value) : value,
+      [name]:
+        name === "percentage"
+          ? parseInt(value)
+          : name === "code"
+            ? value.trimStart().toUpperCase()
+            : value,
     }));
   };
 

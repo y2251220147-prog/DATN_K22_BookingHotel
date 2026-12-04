@@ -8,7 +8,8 @@ import {
 } from "../repositories/discount.repo.js";
 
 export async function CreateDiscountService(data) {
-  const { code, percentage, validFrom, validTo } = data;
+  const { percentage, validFrom, validTo } = data;
+  const code = String(data.code ?? "").trim().toUpperCase();
 
   // Basic validation
   if (!code || !percentage) {
@@ -32,7 +33,8 @@ export async function CreateDiscountService(data) {
   return result;
 }
 export async function updateDisCoutService(id, data) {
-  const { code, percentage, validFrom, validTo } = data;
+  const { percentage, validFrom, validTo } = data;
+  const code = String(data.code ?? "").trim().toUpperCase();
 
   const updateDiscount = await updateDisCoutRepo(id, {
     code,
@@ -44,11 +46,12 @@ export async function updateDisCoutService(id, data) {
 }
 
 export async function findDiscountByCode(code) {
-  if (!code || code.trim() === "") {
+  const normalizedCode = String(code ?? "").trim().toUpperCase();
+  if (!normalizedCode) {
     return null;
   }
 
-  const discount = await getDisCountCodeRepo(code);
+  const discount = await getDisCountCodeRepo(normalizedCode);
   if (!discount) {
     throw new NotFoundError("Mã Giảm Giá Không Đúng");
   }

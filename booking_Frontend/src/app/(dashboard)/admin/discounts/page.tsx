@@ -13,9 +13,9 @@ export interface IDiscount {
 }
 const Page = () => {
   const { data, isLoading } = useSWR(`/api/discount/getAll`);
-  const [statusFilter, setStatusFilter] = useState<"" | "EXPIRED" | "ACTIVE">(
-    "",
-  );
+  const [statusFilter, setStatusFilter] = useState<
+    "" | "EXPIRED" | "ACTIVE" | "UPCOMING"
+  >("");
 
   return (
     <div className=" py-3  rounded-2xl bg-white">
@@ -29,6 +29,7 @@ const Page = () => {
         >
           <option value="">Tất cả</option>
           <option value="ACTIVE">Còn hạn</option>
+          <option value="UPCOMING">Chưa bắt đầu</option>
           <option value="EXPIRED">Hết hạn</option>
         </select>
         <CreateDiscount />

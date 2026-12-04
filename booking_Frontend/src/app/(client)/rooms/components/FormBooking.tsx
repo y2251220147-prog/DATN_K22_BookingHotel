@@ -82,8 +82,14 @@ const FormBooking = ({ seasonPrice, room, handleFormChange }: RoomBooking) => {
   };
 
   const { data } = useSWR(`/api/room/${room.id}/booked-dates`);
-  const { data: discount } = useSWR(
-    discountCode ? `/api/discount?code=${discountCode}` : null,
+  const {
+    data: discount,
+    error: discountError,
+    isLoading: isDiscountLoading,
+  } = useSWR(
+    discountCode
+      ? `/api/discount?code=${encodeURIComponent(discountCode.trim().toUpperCase())}`
+      : null,
   );
 
   function handleDiscountCode() {
@@ -102,10 +108,16 @@ const FormBooking = ({ seasonPrice, room, handleFormChange }: RoomBooking) => {
       return;
     }
 
+    if (isDiscountLoading) {
+      toast("Đang kiểm tra mã giảm giá, vui lòng thử lại sau giây lát.");
+      return;
+    }
+
     // Kiểm tra data trả về có khớp với mã đang nhập không
     if (
       discount?.data?.percentage &&
-      discount?.data?.code === discountCode.toUpperCase()
+      discount?.data?.code?.trim().toUpperCase() ===
+        discountCode.trim().toUpperCase()
     ) {
       const discountAmount = Math.round(
         seasonPrice.total * (discount.data.percentage / 100),
@@ -117,7 +129,10 @@ const FormBooking = ({ seasonPrice, room, handleFormChange }: RoomBooking) => {
       });
       toast.success("Mã giảm giá đã được áp dụng!");
     } else {
-      toast.error("Mã giảm giá không hợp lệ hoặc đã hết hạn!");
+      toast.error(
+        discountError?.response?.data?.error ||
+          "Mã giảm giá không hợp lệ hoặc đã hết hạn!",
+      );
       setFormData({
         discountId: null,
         discountAmount: 0,

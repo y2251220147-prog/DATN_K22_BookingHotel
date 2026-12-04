@@ -6,7 +6,6 @@ import {
   logCheckIn,
   logCheckOut,
 } from "../lib/auditLog.js";
-import { prisma } from "../lib/client.js";
 import { sendBookingMail } from "../lib/mailer.js";
 import { pusher } from "../lib/Pusher.js";
 import {
@@ -21,6 +20,7 @@ import {
   removeBookingUserRepo,
 } from "../repositories/booking.repo.js";
 import { findGuestUnique } from "../repositories/user.repo.js";
+import { getDisCountCodeRepo } from "../repositories/discount.repo.js";
 
 export async function bookingService({
   customerId,
@@ -164,14 +164,13 @@ export async function bookingToEmpoyeeService({
   let discount = null;
 
   if (discountCode) {
-    discount = await prisma.discount.findFirst({
-      where: {
-        code: discountCode,
-        validFrom: { lte: new Date() },
-        validTo: { gte: new Date() },
-      },
-    });
-    if (!discount) {
+    discount = await getDisCountCodeRepo(discountCode);
+    const now = new Date();
+    if (
+      !discount ||
+      now < new Date(discount.validFrom) ||
+      now > new Date(discount.validTo)
+    ) {
       throw new Error("Mã giảm giá không hợp lệ hoặc đã hết hạn");
     }
   }

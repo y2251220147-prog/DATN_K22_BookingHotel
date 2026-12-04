@@ -45,13 +45,8 @@ export async function getDiscountController(req, res) {
     const discount = await findDiscountByCode(code);
     return res.status(200).json({ success: true, data: discount });
   } catch (error) {
-    if (
-      error.message.includes("not found") ||
-      error.message.includes("expired") ||
-      error.message.includes("not yet valid") ||
-      error.message.includes("is required")
-    ) {
-      return res.status(404).json({ success: false, error: error.message });
+    if (error.name === "NotFoundError") {
+      return res.status(400).json({ success: false, error: error.message });
     }
     return res.status(500).json({ success: false, error: error?.message });
   }

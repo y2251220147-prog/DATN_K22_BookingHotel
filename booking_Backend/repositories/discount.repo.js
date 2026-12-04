@@ -31,11 +31,13 @@ export async function updateDisCoutRepo(id, data) {
 }
 
 export async function getDisCountCodeRepo(code) {
-  return prisma.discount.findUnique({
-    where: {
-      code,
-    },
-  });
+  const normalizedCode = String(code ?? "").trim().toUpperCase();
+  const discounts = await prisma.discount.findMany();
+  return (
+    discounts.find(
+      (discount) => discount.code.trim().toUpperCase() === normalizedCode,
+    ) ?? null
+  );
 }
 
 export async function getAllDisCodeRepo() {
