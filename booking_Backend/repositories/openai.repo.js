@@ -1,11 +1,21 @@
 import { prisma } from "../lib/client.js";
 
+function availableRoomsWhere({ guestCount, typeName }) {
+  return {
+    status: "AVAILABLE",
+    ...(guestCount || typeName ? {
+      roomType: {
+        ...(guestCount && { maxOccupancy: { gte: guestCount } }),
+        ...(typeName && { name: { contains: typeName } }),
+      },
+    } : {}),
+  };
+}
+
 // Lấy phòng trống từ DB
-export async function getRoom(limit) {
+export async function getRoom(limit, filters = {}) {
   const rooms = await prisma.room.findMany({
-    where: {
-      status: "AVAILABLE",
-    },
+    where: availableRoomsWhere(filters),
     orderBy: { roomNumber: "asc" },
     take: limit,
 
@@ -52,11 +62,9 @@ Mô tả: ${rt.description?.slice(0, 350) || "Không có mô tả"}
   });
 }
 
-export async function checkRoomAVAILABLE() {
+export async function checkRoomAVAILABLE(filters = {}) {
   const count = await prisma.room.count({
-    where: {
-      status: "AVAILABLE",
-    },
+    where: availableRoomsWhere(filters),
   });
 
   return { count };
