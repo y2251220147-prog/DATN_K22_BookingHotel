@@ -158,8 +158,12 @@ function getGuestCountForRoomSuggestion(message) {
   const question = message.normalize("NFC").toLowerCase().trim()
     .replace(/^["'“‘]+|["'”’.!?]+$/g, "").trim().replace(/\s+/g, " ");
   const guestsFirst = /^(?:(?:tôi|mình|em|chúng tôi|gia đình(?: tôi| mình)?|nhóm(?: tôi| mình)?) )?(?:đi (?:cùng )?)?(?:gia đình )?(?:có )?(\d{1,5}) (?:người|khách),?(?: thì)? (?:nên chọn|nên đặt|nên ở|chọn|đặt|ở) (?:loại )?phòng nào$/;
-  const roomFirst = /^(?:(?:gợi ý|tư vấn)(?: cho (?:tôi|mình|em))? |nên chọn |nên đặt )?(?:loại )?phòng (?:nào )?(?:phù hợp )?cho (\d{1,5}) (?:người|khách)$/;
-  return Number(question.match(guestsFirst)?.[1] ?? question.match(roomFirst)?.[1]) || null;
+  const roomRequest = question.replace(
+    /^(?:(?:gợi ý|tư vấn|tìm)(?: (?:cho )?(?:tôi|mình|em))?|cho (?:tôi|mình|em)(?: xem)?|(?:tôi|mình|em) (?:cần|muốn tìm)|nên (?:chọn|đặt)) /,
+    "",
+  );
+  const roomFirst = /^(?:(?:1|một) )?(?:loại )?phòng (?:nào )?(?:phù hợp )?cho (\d{1,5}) (?:người|khách)$/;
+  return Number(question.match(guestsFirst)?.[1] ?? roomRequest.match(roomFirst)?.[1]) || null;
 }
 
 async function getRoomRateReply(guestCount = null) {
