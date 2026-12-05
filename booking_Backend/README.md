@@ -44,14 +44,13 @@ Tạo file `.env` tại thư mục backend. Các tên biến được ứng dụ
 | `BACKEND_URL` | Địa chỉ backend dùng trong cấu hình Google OAuth. |
 | `JWT_SECRET`, `REFRESH_TOKEN_SECRET`, `SESSION_SECRET` | Bí mật dùng cho JWT, refresh token và session. |
 | `COOKIE_SECURE` | Đặt `true` khi cookie cần cờ Secure qua HTTPS; với HTTP chỉ dùng `false` trong môi trường phù hợp. |
-| `PasswordRedis` | Thông tin xác thực Redis Cloud được repository Redis hiện tại đọc. |
 | `EMAIL_USER`, `EMAIL_PASS` | Tài khoản gửi email. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Đăng nhập Google OAuth. |
 | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Thanh toán PayOS. |
 | `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET` | Thông báo thời gian thực từ máy chủ. |
 | `API_KEY_AI`, `AI_MODEL`, `AI_BASE_URL` | Khóa, tên model và địa chỉ API cho chatbot AI. |
 | `OPENAI_API_KEY` | Khóa OpenAI cho các luồng thử nghiệm/tích hợp đọc biến này. |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Kết nối Upstash trong các chức năng có dùng Redis REST. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Địa chỉ HTTPS và token có quyền đọc, ghi của cùng một cơ sở dữ liệu Upstash. Dùng cho lịch sử chatbot và bộ nhớ đệm loại phòng. |
 | `GOOGLEMAP_API_KEY`, `UNSPLASH_ACCESS_KEY` | Tích hợp bản đồ và hình ảnh ở các chức năng liên quan. |
 
 Không ghi giá trị bí mật vào README, mã nguồn, ảnh chụp hoặc Git. Chỉ cấu hình khóa của dịch vụ mà bạn thực sự sử dụng. Thay đổi biến môi trường thường yêu cầu khởi động lại backend/container.
@@ -99,7 +98,7 @@ Các nhóm route được đăng ký trong `server.js`:
 ## Khắc phục nhanh
 
 - **Không kết nối được MySQL:** kiểm tra `DATABASE_URL`, quyền truy cập máy chủ và tên database.
-- **Không kết nối được Redis:** kiểm tra địa chỉ/dịch vụ Redis và thông tin xác thực đang dùng.
+- **Không kết nối được Redis:** sao chép hai biến từ mục **Connect → REST** của cùng một cơ sở dữ liệu Upstash. Địa chỉ phải bắt đầu bằng `https://`, không có dấu gạch chéo ngược. Dùng token có quyền ghi vì ứng dụng lưu lịch sử chat. Khởi động lại backend sau khi thay đổi. Khi Upstash lỗi, trang phòng đọc từ MySQL và chatbot giữ tối đa 16 tin nhắn trong bộ nhớ của tiến trình trong 10 phút. Lịch sử tạm có thể mất khi khởi động lại backend.
 - **Đăng nhập Google không quay về ứng dụng:** kiểm tra `FRONTEND_URL`, `BACKEND_URL` và callback URL trong cấu hình OAuth.
 - **Chatbot báo model hoặc key không hợp lệ:** kiểm tra `AI_BASE_URL`, `AI_MODEL` và `API_KEY_AI` theo thông tin nhà cung cấp; khởi động lại backend sau khi đổi.
 - **Frontend không gọi được API:** kiểm tra địa chỉ frontend trong `FRONTEND_URL`, cấu hình CORS và cổng backend.

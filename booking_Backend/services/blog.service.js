@@ -8,7 +8,6 @@ import {
   totalBlogRepo,
   updateBlogRepo,
 } from "../repositories/blog.repo.js";
-import redisClient from "../repositories/redisClient.js";
 
 export async function getBlogService({ page = 1, limit = 10 }) {
   const safePage = Math.max(Number(page) || 1, 1); // Đảm bảo page >= 1
@@ -36,19 +35,8 @@ export async function getBlogService({ page = 1, limit = 10 }) {
 }
 export async function getBlogToSlugService(slug) {
   const blogToSlug = await getBlogToSlugRepo(slug);
-  const cacheKey = `blog:slug:${slug}`;
-  const cacheData = await redisClient.get(cacheKey);
-  if (cacheData) {
-    console.log("🚀 [REDIS]: Lấy từ Cache Cloud");
-    return JSON.parse(cacheData);
-  }
   if (!blogToSlug) {
     throw new Error("Không tìm thấy bài viết với slug này.");
-  }
-  try {
-    await redisClient.setEx(cacheKey, 3600, JSON.stringify(blogToSlug));
-  } catch (error) {
-    console.error("❌ Lỗi khi lấy dữ liệu từ Redis:", error);
   }
   return blogToSlug;
 }

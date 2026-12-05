@@ -77,11 +77,7 @@ export async function updateRoomTypeService(
     maxOccupancy,
     photoUrls,
   });
-  try {
-    await redisClient.del(cacheKey);
-  } catch (error) {
-    console.error("❌ Lỗi xóa cache:", error);
-  }
+  await redisClient.del(cacheKey);
   return { updateRoomtype, getRoomTypeById };
 }
 
@@ -92,12 +88,7 @@ export async function DeleteRoomTypeService(id) {
   }
   const deleted = await deleteRoomTypeRepo(id);
   const cacheKey = `roomType:${id}`;
-  try {
-    await redisClient.del(cacheKey);
-    console.log(`✅ Đã xóa cache cho key: ${cacheKey}`);
-  } catch (err) {
-    console.error("❌ Lỗi xóa cache:", err);
-  }
+  await redisClient.del(cacheKey);
   return { deleted, getRoomTypeById };
 }
 

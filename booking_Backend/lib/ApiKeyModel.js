@@ -30,12 +30,30 @@ export class ModelAi extends LLM {
           model: MODEL_NAME,
           ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
           ...(options.json ? { response_format: { type: "json_object" } } : {}),
-          messages: [{ role: "user", content: prompt }],
+          messages: [
+            ...(options.systemPrompt ? [{ role: "system", content: options.systemPrompt }] : []),
+            { role: "user", content: prompt },
+          ],
         }),
       });
 
       if (!response.ok) {
         const errText = await response.text();
+        if (options.logErrors === false) {
+          let code;
+          try {
+            const providerCode = JSON.parse(errText)?.error?.code;
+            if (typeof providerCode === "string" && /^[a-z][a-z0-9_]{0,39}$/i.test(providerCode)) {
+              code = providerCode;
+            }
+          } catch {
+            // Chỉ ghi mã HTTP nếu nhà cung cấp không trả JSON hợp lệ.
+          }
+          const error = new Error("Nhà cung cấp AI trả lỗi.");
+          error.status = response.status;
+          error.code = code;
+          throw error;
+        }
         throw new Error(`API error: ${errText}`);
       }
 
@@ -48,7 +66,7 @@ export class ModelAi extends LLM {
       if (typeof content !== "string" || !content.trim()) throw new Error("AI không trả về nội dung.");
       return content;
     } catch (error) {
-      console.error("Error:", error);
+      if (options.logErrors !== false) console.error("Error:", error);
       throw error;
     }
   }

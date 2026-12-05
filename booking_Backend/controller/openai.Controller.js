@@ -1,4 +1,5 @@
 import { getGoogleTTS } from "../services/face.Service.js";
+import { isPersistentChatSession } from "../repositories/chatSession.repo.js";
 import {
   generateMiniStatsService,
   generatePostService,
@@ -8,24 +9,47 @@ import {
   processVoiceCommand,
 } from "../services/openai.service.js";
 
+const MAX_CHAT_MESSAGE_LENGTH = 2000;
+const MAX_ACTIVE_CHATS = 16;
+const activeSessions = new Set();
+let activeChatCount = 0;
+
 export async function chatController(req, res) {
   try {
-    const { message, sessionId } = req.body;
+    const { message = "", sessionId } = req.body ?? {};
+    if (typeof message !== "string" || message.length > MAX_CHAT_MESSAGE_LENGTH) {
+      return res.status(400).json({
+        success: false,
+        message: "Tin nhắn phải là văn bản và không được dài quá 2000 ký tự.",
+      });
+    }
 
-    if (!message || message.trim() === "") {
-      const result = await GetChatHistoryService(sessionId);
+    // Trình duyệt đang chạy bản cũ vẫn có thể hỏi, nhưng không dùng mã tài khoản để đọc lịch sử.
+    const chatId = isPersistentChatSession(sessionId) ? sessionId : null;
+    const question = message.trim();
+    if (!question) {
+      const result = await GetChatHistoryService(chatId);
       return res.status(200).json(result);
     }
 
-    const result = await OpenAIService(message, sessionId);
+    if (activeChatCount >= MAX_ACTIVE_CHATS || (chatId && activeSessions.has(chatId))) {
+      return res.status(429).json({
+        success: false,
+        message: "Trợ lý đang xử lý tin nhắn. Bạn thử lại sau giây lát nhé.",
+      });
+    }
 
-    return res.status(200).json({
-      success: true,
-      reply: result.reply,
-      history: result.history,
-    });
+    activeChatCount++;
+    if (chatId) activeSessions.add(chatId);
+    try {
+      const result = await OpenAIService(question, chatId);
+      return res.status(200).json({ success: true, ...result });
+    } finally {
+      activeChatCount--;
+      if (chatId) activeSessions.delete(chatId);
+    }
   } catch (error) {
-    console.error("Error in chatController:", error);
+    console.error("[Chat AI] Lỗi xử lý yêu cầu:", error?.name ?? "Error");
     return res.status(500).json({
       success: false,
       message: "Đã có lỗi xảy ra, vui lòng thử lại",

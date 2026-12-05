@@ -3,12 +3,11 @@ import MarkDown from "@/hook/MarkDown";
 import { useChatDragStore } from "@/hook/useChatDragStore";
 import { useChatSession } from "@/hook/useChatSession";
 import axiosInstance from "@/lib/axios";
-import { URL_API } from "@/lib/fetcher";
 import { PaperAirplaneIcon } from "@heroicons/react/24/outline";
-import axios from "axios";
 import { Maximize, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import toast from "react-hot-toast";
 
 interface ChatMessage {
   lc: number;
@@ -65,35 +64,55 @@ const SUGGESTIONS = [
 ];
 
 export default function ChatBoxAL() {
+  const sessionId = useChatSession();
+  return sessionId ? <ChatBox key={sessionId} sessionId={sessionId} /> : null;
+}
+
+function ChatBox({ sessionId }: { sessionId: string }) {
   const [history, setHistory] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [expand, setExpand] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const historyRequest = useRef<AbortController | null>(null);
+  const sendRequest = useRef<AbortController | null>(null);
   const { setDraggedRoom, draggedRoom } = useChatDragStore();
-  const sessionId = useChatSession();
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [history]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || sendRequest.current) return;
+    const request = new AbortController();
+    historyRequest.current = request;
     axiosInstance
-      .post("/api/chatai/", { sessionId, message: "" })
+      .post("/api/chatai/", { sessionId, message: "" }, {
+        signal: request.signal,
+        timeout: 4000,
+      })
       .then((res) => {
-        if (res.data?.history) {
+        if (!request.signal.aborted && Array.isArray(res.data?.history)) {
           setHistory(normalizeChatHistory(res.data.history));
         }
       })
-      .catch(console.error);
-  }, [isOpen]);
+      .catch(() => {
+        if (!request.signal.aborted) toast.error("Chưa tải được lịch sử. Bạn vẫn có thể gửi câu hỏi.");
+      });
+    return () => request.abort();
+  }, [isOpen, sessionId]);
+
+  useEffect(() => () => sendRequest.current?.abort(), []);
 
   // ── Gửi tin nhắn ─────────────────────────────────────────────────────────
   async function sendMessage(text?: string) {
     const msg = (text ?? input).trim();
-    if (!msg || isLoading) return;
+    if (!msg || sendRequest.current) return;
+
+    historyRequest.current?.abort();
+    const request = new AbortController();
+    sendRequest.current = request;
 
     setInput("");
     setIsLoading(true);
@@ -107,19 +126,29 @@ export default function ChatBoxAL() {
     setHistory((prev) => [...normalizeChatHistory(prev), optimistic]);
 
     try {
-      const res = await axios.post(`${URL_API}/api/chatai`, {
+      const res = await axiosInstance.post("/api/chatai/", {
         message: msg,
         sessionId,
+      }, {
+        signal: request.signal,
+        timeout: 30000,
       });
-      if (res.data?.history) {
-        setHistory(normalizeChatHistory(res.data.history));
-      }
-    } catch {
+      if (request.signal.aborted) return;
+      if (!Array.isArray(res.data?.history)) throw new Error("Phản hồi không hợp lệ.");
+      setHistory(normalizeChatHistory(res.data.history));
+    } catch (error) {
+      if (request.signal.aborted) return;
       setHistory((prev) =>
         normalizeChatHistory(prev).filter((m) => m.lc !== optimistic.lc),
       );
+      setInput((current) => current || msg);
+      const status = (error as { response?: { status?: number } }).response?.status;
+      toast.error(status === 429
+        ? "Trợ lý đang bận. Bạn thử lại sau giây lát nhé."
+        : "Chưa gửi được tin nhắn. Bạn có thể bấm gửi lại.");
     } finally {
-      setIsLoading(false);
+      if (sendRequest.current === request) sendRequest.current = null;
+      if (!request.signal.aborted) setIsLoading(false);
     }
   }
 
@@ -155,7 +184,7 @@ export default function ChatBoxAL() {
             className="fixed rounded-full bg-linear-to-r animate-bounce-light from-blue-500 to-blue-600
               text-white p-1 w-fit cursor-pointer bottom-7 lg:bottom-14 right-5"
             onClick={() => setIsOpen(true)}
-            title="Hỗ trợ tìm thông tin nhanh bằng AI"
+
           >
             <Image
               src="/image/iSeeMascoticenter.gif"
@@ -166,12 +195,7 @@ export default function ChatBoxAL() {
               className="object-contain rounded-full"
             />
           </div>
-          <div
-            className="opacity-0 group-hover:opacity-100 transition-opacity duration-300
-            bg-white shadow-2xl border-2 px-4 py-2 rounded-2xl absolute -top-28 -right-7"
-          >
-            xin chào tôi là lễ tân AI
-          </div>
+
         </div>
       )}
 
@@ -354,6 +378,7 @@ export default function ChatBoxAL() {
                 className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm
                   focus:outline-none focus:ring-2 focus:ring-blue-500"
                 value={input}
+                maxLength={2000}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Nhập câu hỏi của bạn..."

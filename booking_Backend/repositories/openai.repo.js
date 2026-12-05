@@ -1,16 +1,18 @@
 import { prisma } from "../lib/client.js";
 
 // Lấy phòng trống từ DB
-export async function getRoom() {
+export async function getRoom(limit) {
   const rooms = await prisma.room.findMany({
     where: {
       status: "AVAILABLE",
     },
+    orderBy: { roomNumber: "asc" },
+    take: limit,
 
     select: {
       id: true,
       roomNumber: true,
-      images: true,
+      images: { select: { imageUrl: true }, take: 1 },
       status: true,
       originalPrice: true,
       roomType: {
@@ -36,26 +38,28 @@ export async function getRoom() {
   return rooms;
 }
 
-export async function getRoomType() {
-  const roomTypes = await prisma.roomType.findMany();
+export async function getRoomType(limit) {
+  const roomTypes = await prisma.roomType.findMany({
+    select: { id: true, name: true, description: true },
+    orderBy: { name: "asc" },
+    take: limit,
+  });
   return roomTypes.map((rt) => {
     const roomtypelink = `${process.env.FRONTEND_URL}/rooms/${rt.id}`;
     return `Loại Phòng: ${rt.name}
-Mô tả: ${rt.description || "Không có mô tả"}
+Mô tả: ${rt.description?.slice(0, 350) || "Không có mô tả"}
 [Xem chi tiết loại phòng](${roomtypelink})`;
   });
 }
 
 export async function checkRoomAVAILABLE() {
-  const rooms = await prisma.room.findMany({
+  const count = await prisma.room.count({
     where: {
       status: "AVAILABLE",
     },
   });
 
-  return {
-    count: rooms.length,
-  };
+  return { count };
 }
 const toNumberSafe = (v) => {
   if (v == null) return 0;

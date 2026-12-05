@@ -1,4 +1,3 @@
-import { UpstashRedisChatMessageHistory } from "@langchain/community/stores/message/upstash_redis";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { RunnableSequence } from "@langchain/core/runnables";
 import axios from "axios";
@@ -11,6 +10,7 @@ import { getDateRange } from "../lib/dateRange.js";
 import { formatPrice } from "../lib/format.js";
 import { searchNearbyPlaces } from "../lib/googleMap.js";
 import { getTravelKnowledge } from "../lib/travelKnowledge.js";
+import { getChatSession, saveChatTurn } from "../repositories/chatSession.repo.js";
 import {
   extractEmail,
   extractLimitFromMessage,
@@ -46,137 +46,128 @@ const hotelInfo = {
   },
 };
 
-let lastIntent = null; // Lưu intent của tin nhắn trước
-let lastContext = {}; // Lưu dữ liệu API đã gọi
+const ROOM_SAMPLE_SIZE = 8;
+const ROOM_LOOKUP_TIMEOUT_MS = 3000;
+const WEATHER_LOOKUP_TIMEOUT_MS = 1800;
+const CHAT_TIMEOUT_MS = 20_000;
+let pendingRooms;
+let cachedWeather;
+let pendingWeather;
 
-// ===== HÀM PHÁT HIỆN CÂU HỎI TIẾP THEO =====
-function isContinuationQuestion(message, lastIntent) {
-  const msg = message.toLowerCase().trim();
-
-  // Các từ khóa tiếp nối câu hỏi
-  const continuationWords = [
-    "còn",
-    "thêm",
-    "nữa",
-    "chi tiết",
-    "cụ thể",
-    "rõ hơn",
-    "how about",
-    "what about",
-    "and",
-    "also",
-    "more",
-    "thế còn",
-    "vậy còn",
-    "còn gì",
-    "thế",
-    "vậy",
-    "tôi muốn",
-    "cho tôi",
-    "giúp tôi",
-    "show me",
-    "tell me",
-  ];
-
-  // Nếu tin nhắn ngắn (<50 ký tự) và chứa từ tiếp nối
-  if (msg.length < 50 && continuationWords.some((word) => msg.includes(word))) {
-    return true;
-  }
-
-  // Nếu tin nhắn không có intent rõ ràng nhưng lastIntent tồn tại
-  const currentIntent = detectIntent(message);
-  if (currentIntent === "general" && lastIntent && lastIntent !== "general") {
-    return true;
-  }
-
-  return false;
+function getRoomContext() {
+  // Chia sẻ truy vấn đang chạy giữa các yêu cầu đến cùng lúc.
+  pendingRooms ??= getRoom(ROOM_SAMPLE_SIZE + 1)
+    .then(async (rooms) => ({
+      roomInfo: rooms.slice(0, ROOM_SAMPLE_SIZE),
+      count: rooms.length <= ROOM_SAMPLE_SIZE ? rooms.length : (await checkRoomAVAILABLE()).count,
+    }))
+    .finally(() => { pendingRooms = undefined; });
+  return pendingRooms;
 }
 
-// ===== HÀM CHÍNH: XỬ LÝ TIN NHẮN =====
-export async function OpenAIService(message, sessionId) {
-  const messageHistory = new UpstashRedisChatMessageHistory({
-    sessionId,
-    config: {
-      url: process.env.UPSTASH_REDIS_REST_URL, // REST URL, không phải rediss://
-      token: process.env.UPSTASH_REDIS_REST_TOKEN, // REST Token
-    },
-    sessionTTL: 600, // 10 phút
-  });
-  // 1️⃣ Retrieve existing conversation history
-  // const previousMessages = await messageHistory.getMessages();
-
+async function withDeadline(operation, timeout) {
+  let timer;
   try {
-    // 1️⃣ PHÂN TÍCH Ý ĐỊNH CỦA USER
-    let intent = detectIntent(message);
+    return await Promise.race([
+      operation,
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), timeout);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-    // 2️⃣ KIỂM TRA XEM CÓ PHẢI CÂU HỎI TIẾP THEO KHÔNG
-    const isContinuation = isContinuationQuestion(message, lastIntent);
+function getRoomContextWithDeadline(includeTypes) {
+  return withDeadline(
+    Promise.all([
+      getRoomContext(),
+      includeTypes ? getRoomType(10).catch(() => null) : null,
+    ]).then(([context, roomTypeInfo]) => ({ ...context, roomTypeInfo })),
+    ROOM_LOOKUP_TIMEOUT_MS,
+  );
+}
 
-    if (isContinuation && lastIntent) {
-      // Nếu là câu hỏi tiếp theo, giữ nguyên intent trước đó
-      console.log(`🔗 Continuation detected. Using last intent: ${lastIntent}`);
-      intent = lastIntent;
-    } else {
-      // Cập nhật intent mới
-      if (intent !== "general") lastIntent = intent;
-    }
+function getWeatherContext() {
+  if (cachedWeather?.expiresAt > Date.now()) return cachedWeather.data;
+  pendingWeather ??= WeatherHeader()
+    .then((data) => {
+      cachedWeather = { data, expiresAt: Date.now() + 120_000 };
+      return data;
+    })
+    .finally(() => { pendingWeather = undefined; });
+  return pendingWeather;
+}
 
-    console.log(`🎯 Intent detected: ${intent}`);
+function getQuickHotelReply(message) {
+  const normalized = message.toLowerCase().replace(/[?!.]+$/, "").trim();
+  if (/^(giờ nhận phòng và trả phòng|giờ nhận phòng và trả phòng là mấy giờ|giờ check-in\/out)$/.test(normalized)) {
+    return `Giờ nhận phòng là **${hotelInfo.checkInTime}**, giờ trả phòng là **${hotelInfo.checkOutTime}**.`;
+  }
+  if (/^(tiện ích khách sạn|khách sạn có những tiện ích gì)$/.test(normalized)) {
+    return `DAU Hotel có ${hotelInfo.amenities.join(", ")}.`;
+  }
+  if (/^(hướng dẫn đặt phòng|tôi muốn đặt phòng, hướng dẫn tôi các bước)$/.test(normalized)) {
+    return "Bạn hãy chọn phòng trên website, chọn ngày nhận và ngày trả, rồi bấm **Đặt phòng ngay**. Nếu chưa đăng nhập, hãy đăng nhập và kiểm tra lại thông tin trước khi xác nhận.";
+  }
+  return null;
+}
 
-    // 3️⃣ CHỈ GỌI API CẦN THIẾT DỰA TRÊN INTENT
-    let searchPlaces = null;
-    let roomInfo = null;
-    let checkAvailable = null;
-    let roomTypeInfo = null;
-    let weatherInfo = null;
-    const travelKnowledge = getTravelKnowledge(message);
+function formatAvailableRooms({ roomInfo, count }) {
+  if (count === 0) {
+    return "Hiện chưa có phòng ở trạng thái sẵn sàng. Bạn có thể chọn ngày trên website để kiểm tra phòng cho kỳ lưu trú của mình.";
+  }
 
-    if (intent === "nearby") {
-      console.log("📍 Calling: searchNearbyPlaces + WeatherHeader");
-      if (!travelKnowledge) {
-        [searchPlaces, weatherInfo] = await Promise.all([
-          searchNearbyPlaces(message),
-          WeatherHeader(),
-        ]);
-      }
+  const origin = process.env.FRONTEND_URL?.replace(/\/$/, "") ?? "";
+  const rooms = roomInfo.map((room) => {
+    const link = `${origin}/rooms/${room.roomType.id}/${room.id}`;
+    return `- [Phòng ${room.roomNumber}](${link}) · ${room.roomType.name} · Giá tham khảo ${formatPrice(room.originalPrice)}/đêm.`;
+  });
+  const sample = count > roomInfo.length ? ` Dưới đây là ${roomInfo.length} phòng để bạn tham khảo.` : "";
+  return [
+    `Hiện có **${count} phòng** ở trạng thái sẵn sàng.${sample}`,
+    rooms.join("\n"),
+    "Hãy chọn ngày nhận và trả phòng trên website để xem giá và kiểm tra phòng trống cho kỳ lưu trú.",
+  ].join("\n\n");
+}
 
-      // Lưu vào context để dùng cho câu hỏi tiếp theo
-      lastContext = { searchPlaces, weatherInfo };
-    } else if (intent === "room") {
-      console.log("🛏️ Calling: getRoom + checkRoomAVAILABLE + getRoomType");
-      [roomInfo, checkAvailable, roomTypeInfo] = await Promise.all([
-        getRoom(),
-        checkRoomAVAILABLE(),
-        getRoomType(),
-      ]);
+export async function OpenAIService(message, sessionId) {
+  const previous = await getChatSession(sessionId);
+  const detected = detectIntent(message);
+  const followUp = /^(còn|thế còn|vậy còn|thêm|chi tiết|cụ thể|rõ hơn|what about|how about)(\s|$)/i.test(message);
+  const intent = detected === "general" && followUp ? previous.intent ?? detected : detected;
 
-      // Lưu vào context
-      lastContext = { roomInfo, checkAvailable, roomTypeInfo };
-    } else if (intent === "weather") {
-      console.log("🌤️ Calling: WeatherHeader + searchNearbyPlaces");
-      [weatherInfo, searchPlaces] = await Promise.all([
-        WeatherHeader(),
-        searchNearbyPlaces(message),
-      ]);
+  const quickReply = getQuickHotelReply(message);
+  if (quickReply) {
+    const history = await saveChatTurn(sessionId, previous, "hotel_info", message, quickReply);
+    return { reply: quickReply, history };
+  }
 
-      lastContext = { weatherInfo, searchPlaces };
-    } else if (intent === "hotel_info") {
-      console.log("🏨 No API call needed for hotel_info");
-      ("-Trả Lời Những Yêu cầu của khách hàng");
-      // Không cần gọi API, dùng hotelInfo có sẵn
-    } else {
-      // general - kiểm tra xem có lastContext không
-      if (isContinuation && lastContext) {
-        console.log("♻️ Reusing last context data");
-        // Sử dụng lại dữ liệu từ lần trước
-        searchPlaces = lastContext.searchPlaces || null;
-        roomInfo = lastContext.roomInfo || null;
-        checkAvailable = lastContext.checkAvailable || null;
-        roomTypeInfo = lastContext.roomTypeInfo || null;
-        weatherInfo = lastContext.weatherInfo || null;
-      }
-    }
+  const travelKnowledge = getTravelKnowledge(message);
+  const wantsMap = intent === "nearby" && !travelKnowledge;
+  const wantsRoomList = /^(phòng còn trống|cho tôi xem danh sách phòng còn trống hiện tại)[.!?]*$/i.test(message);
+  const [roomResult, mapResult, weatherResult] = await Promise.allSettled([
+    intent === "room" ? getRoomContextWithDeadline(!wantsRoomList) : null,
+    wantsMap ? searchNearbyPlaces(message) : null,
+    intent === "weather" || wantsMap
+      ? withDeadline(getWeatherContext(), WEATHER_LOOKUP_TIMEOUT_MS)
+      : null,
+  ]);
+  const roomContext = roomResult.status === "fulfilled" ? roomResult.value : null;
+  const roomInfo = roomContext?.roomInfo;
+  const roomTypeInfo = roomContext?.roomTypeInfo;
+  const searchPlaces = mapResult.status === "fulfilled" ? mapResult.value : null;
+  const weatherInfo = weatherResult.status === "fulfilled" ? weatherResult.value : null;
 
+  if (roomContext && wantsRoomList) {
+    const reply = formatAvailableRooms(roomContext);
+    const history = await saveChatTurn(sessionId, previous, intent, message, reply);
+    return { reply, history };
+  }
+
+  let reply;
+  try {
     const systemPrompt = `
 === HƯỚNG DẪN TRẢ LỜI ===
 Bạn là lễ tân khách sạn chuyên nghiệp.
@@ -211,7 +202,7 @@ Khi trả lời khách, hãy tuân theo các quy tắc sau:
    - Không tự bịa thông tin ngoài dữ liệu.
    - Khi khách hỏi tiếp chi tiết, trả lời cụ thể dựa trên dữ liệu có sẵn.
 
-(Hãy giới thiệu về thông tin khách sạn đầu tiên nhé)
+Trả lời ngắn gọn và đi thẳng vào câu hỏi. Không lặp lại lời giới thiệu.
 
 === THÔNG TIN KHÁCH SẠN ===
 - Tên: ${hotelInfo.name}
@@ -231,8 +222,13 @@ Khi trả lời khách, hãy tuân theo các quy tắc sau:
     }
 
     // ===== THÊM THÔNG TIN PHÒNG (NẾU CÓ) =====
-    if (checkAvailable) {
-      contextData += `\nHiện có ${checkAvailable.count} phòng trống.`;
+    if (roomContext) {
+      contextData += `\nHiện có ${roomContext.count} phòng ở trạng thái sẵn sàng. Trạng thái hiện tại không xác nhận còn phòng theo ngày khách chọn.`;
+      if (roomContext.count > ROOM_SAMPLE_SIZE) {
+        contextData += `\nDanh sách dưới đây chỉ là ${ROOM_SAMPLE_SIZE} ví dụ.`;
+      }
+    } else if (intent === "room") {
+      contextData += "\nChưa lấy được dữ liệu phòng. Không suy đoán số lượng hoặc giá phòng.";
     }
 
     if (roomInfo && roomInfo.length > 0) {
@@ -253,7 +249,7 @@ Khi trả lời khách, hãy tuân theo các quy tắc sau:
 - Loại Phòng: ${r.roomType.name}
 - Tiện nghi: ${amenitiesList}
 - Số Khách Tối Đa: ${r.roomType.maxOccupancy}
-- Mô tả: ${r.roomType.description || "Không có mô tả"}
+- Mô tả: ${r.roomType.description?.slice(0, 250) || "Không có mô tả"}
 - Hình ảnh: ${imagesList}
 - [Xem chi tiết phòng 100% phải có link phòng cho khách hàng truy cập](${roomUrl})`;
         })
@@ -294,7 +290,12 @@ Khi trả lời khách, hãy tuân theo các quy tắc sau:
 5. Lưu ý: Không gợi ý khách sạn hoặc hotel nào khác và đưa lộ trình đi chơi thật chính xác (liệt kê ra những địa điểm nổi bật của Đà Nẵng).`;
     }
 
-    // ===== TẠO PROMPT HOÀN CHỈNH =====
+    // Giới hạn độ dài lịch sử gửi cho AI.
+    const previousTurns = previous.history.slice(-4).map((entry) => {
+      const role = entry.id?.includes("HumanMessage") ? "Khách" : "Lễ tân";
+      return `${role}: ${String(entry.kwargs?.content ?? "").slice(0, 450)}`;
+    }).join("\n");
+
     const userMessage = `${contextData}
 
 QUAN TRỌNG: 
@@ -304,35 +305,23 @@ QUAN TRỌNG:
 - Nếu khách hỏi chi tiết về một phòng/địa điểm cụ thể, hãy trả lời dựa trên dữ liệu đã có.
 - Nếu khách hỏi tiếp về chủ đề trước, hãy dựa vào ngữ cảnh cuộc hội thoại.
 
+${previousTurns ? `=== TRAO ĐỔI TRƯỚC ĐÓ ===\n${previousTurns}\n` : ""}
 === TIN NHẮN KHÁCH ===
 ${message}`;
 
-    // 6️⃣ GỌI AI ĐỂ TẠO CÂU TRẢ LỜI
-    const prompt = ChatPromptTemplate.fromMessages([
-      ["assistant", systemPrompt],
-      ["user", "{input}"],
-    ]);
-
-    const chain = RunnableSequence.from([prompt, llm1]);
-    const response = await chain.invoke({
-      input: userMessage,
+    reply = await llm1._call(userMessage, {
+      systemPrompt,
+      timeoutMs: CHAT_TIMEOUT_MS,
+      maxTokens: 900,
+      logErrors: false,
     });
-
-    // 7️⃣ LƯU VÀO CONVERSATION HISTORY
-    // const reply =
-    //   response?.content.parts[0].text ?? "Xin lỗi, tôi chưa thể trả lời.";
-
-    const reply = response ?? "Xin lỗi, tôi chưa thể trả lời.";
-
-    await messageHistory.addUserMessage(message);
-    await messageHistory.addAIMessage(reply);
-
-    console.log("✅ Response generated successfully");
-    return { reply, history: await messageHistory.getMessages() };
   } catch (error) {
-    console.error("❌ OpenAI API Error:", error);
-    return "Xin lỗi, hệ thống đang gặp sự cố. Vui lòng liên hệ fanpage để được hỗ trợ.";
+    console.warn("[Chat AI] Không nhận được phản hồi:", error.status ?? error.name, error.code ?? "");
+    reply = "Xin lỗi, trợ lý AI đang bận hoặc tạm thời không phản hồi. Bạn có thể thử lại hoặc liên hệ lễ tân để được hỗ trợ.";
   }
+
+  const history = await saveChatTurn(sessionId, previous, intent, message, reply);
+  return { reply, history };
 }
 
 export async function OPenAITestService(userMessage) {
@@ -406,20 +395,7 @@ export async function GetChatHistoryService(sessionId) {
     return { sessionId: null, history: [] };
   }
 
-  // Kết nối Upstash Redis
-  const messageHistory = new UpstashRedisChatMessageHistory({
-    sessionId,
-    config: {
-      url: process.env.UPSTASH_REDIS_REST_URL,
-      token: process.env.UPSTASH_REDIS_REST_TOKEN,
-    },
-    sessionTTL: 600, // 10 phút
-  });
-
-  // ✅ Lấy danh sách tin nhắn trong session
-  const history = await messageHistory.getMessages();
-
-  // Trả kết quả
+  const { history } = await getChatSession(sessionId);
   return {
     sessionId,
     history,

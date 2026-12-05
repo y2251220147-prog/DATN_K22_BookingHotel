@@ -3,6 +3,7 @@ import { getJson } from "serpapi";
 const ApiKey = process.env.GOOGLEMAP_API_KEY || "";
 
 export async function searchNearbyPlaces(keyword = "cafe") {
+  if (!ApiKey) return [];
   const params = {
     engine: "google_maps",
     type: "search",
@@ -10,6 +11,7 @@ export async function searchNearbyPlaces(keyword = "cafe") {
     q: keyword,
     ll: `@${16.07532073894757},${108.22268965344279},14z`,
     api_key: ApiKey,
+    timeout: 2000,
   };
   const data = await getJson(params);
 
