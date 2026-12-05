@@ -131,7 +131,7 @@ function ChatBox({ sessionId }: { sessionId: string }) {
         sessionId,
       }, {
         signal: request.signal,
-        timeout: 30000,
+        timeout: 55_000,
       });
       if (request.signal.aborted) return;
       if (!Array.isArray(res.data?.history)) throw new Error("Phản hồi không hợp lệ.");

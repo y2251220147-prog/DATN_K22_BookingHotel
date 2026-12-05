@@ -25,7 +25,7 @@ const TRAVEL_TOPICS = {
   },
   hoiAn: {
     keywords: ["hội an", "hoi an", "phố cổ", "cù lao chàm", "rừng dừa"],
-    text: `**Hội An.** Dạo ${hoiAn} qua ${japaneseBridge}, tham quan các tuyến phố quanh sông Hoài và thử cao lầu. Nếu về Đà Nẵng buổi tối, nên sắp xếp phương tiện về trước.`,
+    text: `**Hội An.** ${hoiAn}, ${japaneseBridge} và sông Hoài có thể kết hợp trong cùng một buổi. Món địa phương gồm cao lầu, cơm gà và bánh mì Hội An. Nếu về Đà Nẵng buổi tối, nên sắp xếp phương tiện về trước.`,
   },
   hue: {
     keywords: ["huế", "hue", "đại nội", "lăng khải định", "lăng tự đức"],
@@ -33,92 +33,29 @@ const TRAVEL_TOPICS = {
   },
 };
 
-const COAST = [
-  "Sơn Trà, Mỹ Khê và sông Hàn",
-  `- **Sáng:** Tham quan ${linhUng} ở Sơn Trà.`,
-  `- **Trưa và chiều:** Ăn mì Quảng, về DAU Hotel nhận phòng nếu đã đến giờ, rồi dạo ${myKhe}.`,
-  `- **Tối:** Ăn hải sản ven biển hoặc bánh xèo, sau đó đi dạo ${bachDang} và ngắm ${dragonBridge}.`,
-];
-
-const HOI_AN = [
-  "Ngũ Hành Sơn và Hội An",
-  `- **Sáng:** Từ khách sạn đi ${marbleMountains}, rồi tiếp tục đến Hội An.`,
-  `- **Trưa và chiều:** Thử cao lầu, đi bộ qua ${hoiAn} và ghé ${japaneseBridge}.`,
-  "- **Tối:** Ăn cơm gà hoặc bánh mì Hội An, dạo ven sông Hoài rồi trở về DAU Hotel.",
-];
-
-const BA_NA = [
-  "Bà Nà Hills",
-  `- **Sáng:** Khởi hành đến ${baNa}, dành thời gian tham quan Cầu Vàng.`,
-  "- **Trưa và chiều:** Ăn trưa tại khu tham quan, rồi dạo Làng Pháp nếu còn thời gian.",
-  "- **Tối:** Về Đà Nẵng, ăn bánh tráng cuốn thịt heo hoặc bún chả cá.",
-];
-
-const DEPARTURE = [
-  "Trung tâm Đà Nẵng trước khi trả phòng",
-  `- **Sáng:** Ăn bún chả cá, rồi ghé ${chamMuseum} hoặc ${conMarket} mua quà.`,
-  "- **Trưa:** Về khách sạn lấy đồ và trả phòng. Nếu còn thời gian trước chuyến về, có thể ăn trưa ở trung tâm.",
-];
-
-const ITINERARY_DAYS = {
-  1: [COAST],
-  2: [COAST, DEPARTURE],
-  3: [COAST, HOI_AN, DEPARTURE],
-  4: [COAST, BA_NA, HOI_AN, DEPARTURE],
-};
-
 const ITINERARY_KEYWORDS = ["lịch trình", "lộ trình", "hành trình", "kế hoạch du lịch", "itinerary"];
-const STANDARD_ITINERARY = /^(?:(?:cho (?:tôi|mình|em)|lên|lập|gợi ý(?: (?:cho )?(?:tôi|mình|em))?) )?(?:1 |một )?(?:lịch trình|lộ trình|hành trình|kế hoạch) (?:du lịch )?(?:đà nẵng )?\d{1,2} ngày(?: \d{1,2} đêm)?(?: (?:ăn uống|ăn uốn|tham quan|ở đâu|đi đâu|đà nẵng|tại đà nẵng|nếu (?:tôi|mình|em) ở khách sạn này|từ dau hotel))*$/u;
-const FOOD_CONSTRAINTS = ["dị ứng", "ăn chay", "thuần chay", "kiêng", "không ăn", "không hải sản", "không thịt", "halal"];
-const ITINERARY_CONSTRAINTS = ["không", "chỉ", "ngân sách", "tiết kiệm", "giá", "tiền", "người cao tuổi", "trẻ em", "trẻ nhỏ", "em bé", "xe lăn", "hôm nay", "ngày mai", "thời tiết", "mưa"];
+const FOOD_PLACES = [
+  // Cổng thông tin du lịch Đà Nẵng: https://danangfantasticity.com/tin-tuc/mi-quang-cung-ba-dac-san-da-nang-vao-top-100-mon-an-ngon-nhat-viet-nam-cua-tasteatlas
+  `${mapLink("Mì Quảng 1A", "Mì Quảng 1A, 1A Hải Phòng, Đà Nẵng")} · 1A Hải Phòng.`,
+  // Cẩm nang ẩm thực của Cục Du lịch Quốc gia Việt Nam: https://vietnam.travel/vi/things-to-do/foodie-guide-da-nang/
+  `${mapLink("Bánh xèo Bà Dưỡng", "Bánh xèo Bà Dưỡng, 280/23 Hoàng Diệu, Đà Nẵng")} · 280/23 Hoàng Diệu.`,
+  `${mapLink("Bún chả cá Bà Hờn", "Bún chả cá Bà Hờn, 113/3 Nguyễn Chí Thanh, Đà Nẵng")} · 113/3 Nguyễn Chí Thanh.`,
+];
 
-function formatItinerary(days, nights) {
-  const stay = `${days} ngày${nights ? ` ${nights} đêm` : ""}`;
-  const sections = ITINERARY_DAYS[days].map(([title, ...activities], index) =>
-    [`**Ngày ${index + 1} · ${title}**`, ...activities].join("\n"),
-  );
-  return [
-    `**Lịch trình Đà Nẵng ${stay} từ DAU Hotel**`,
-    ...sections,
-    days === 3 ? `Nếu thích Cầu Vàng, bạn có thể dành ngày 2 cho ${baNa} thay cho Hội An.` : null,
-    "Bạn nên cân lại ngày đầu và ngày cuối theo giờ đến, giờ về, rồi kiểm tra giờ mở cửa và giá vé trước khi đi.",
-  ].filter(Boolean).join("\n\n");
-}
-
-export function getTravelAdvice(message) {
-  const normalized = message.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const hasTerm = (word) => ` ${normalized} `.includes(` ${word} `);
-  const topics = Object.values(TRAVEL_TOPICS).filter(({ keywords }) => keywords.some(hasTerm));
-  const duration = normalized.match(/(?:^| )(\d{1,2}) ngày(?: (\d{1,2}) đêm)?(?: |$)/u);
-  const wantsItinerary = ITINERARY_KEYWORDS.some(hasTerm) && (duration || topics.length);
-  if (!topics.length && !wantsItinerary) return null;
-
-  const days = Number(duration?.[1]);
-  const nights = Number(duration?.[2] ?? 0);
-  const itinerary = wantsItinerary && ITINERARY_DAYS[days] && (!duration?.[2] || nights === days - 1)
-    ? formatItinerary(days, nights)
-    : null;
-  if (itinerary && STANDARD_ITINERARY.test(normalized)) return { quickReply: itinerary };
-
-  const knowledge = [...topics];
-  if (wantsItinerary && !knowledge.includes(TRAVEL_TOPICS.attractions)) knowledge.push(TRAVEL_TOPICS.attractions);
-  const context = knowledge.map(({ text }) => text).join("\n\n");
-  const hasFoodConstraints = FOOD_CONSTRAINTS.some(hasTerm);
-  if (wantsItinerary) {
-    const canShareTemplate = itinerary && !hasFoodConstraints &&
-      !ITINERARY_CONSTRAINTS.some(hasTerm) && !topics.includes(TRAVEL_TOPICS.hue);
-    return {
-      context,
-      fallbackReply: canShareTemplate
-        ? `Mình có thể gửi lịch trình tham khảo dưới đây trong lúc chưa điều chỉnh được theo yêu cầu riêng của bạn.\n\n${itinerary}`
-        : `Mình chưa lập được lịch trình riêng cho yêu cầu này. Bạn có thể tham khảo ${mapLink("bản đồ du lịch Đà Nẵng", "Điểm tham quan tại Đà Nẵng")} để xem các điểm trên cùng một tuyến.`,
-    };
+export function getTravelKnowledge(message) {
+  const normalized = ` ${message.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  const hasTerm = (word) => normalized.includes(` ${word} `);
+  const itinerary = ITINERARY_KEYWORDS.some(hasTerm);
+  const wantsPlaceDetails = /địa chỉ|tên quán|quán (?:ăn |cà phê )?nào|nhà hàng nào|gần (?:khách sạn|đây)|ăn (?:(?:sáng|trưa|tối) )?ở đâu/i.test(normalized);
+  const topics = new Set(Object.values(TRAVEL_TOPICS).filter(({ keywords }) => keywords.some(hasTerm)));
+  if (itinerary) {
+    topics.add(TRAVEL_TOPICS.attractions);
+    topics.add(TRAVEL_TOPICS.food);
+    topics.add(TRAVEL_TOPICS.hoiAn);
   }
-
-  return {
-    context,
-    fallbackReply: hasFoodConstraints
-      ? "Mình chưa xác nhận được quán hoặc món phù hợp với yêu cầu ăn uống của bạn. Bạn nên hỏi quán về thành phần và cách chế biến trước khi chọn."
-      : context,
-  };
+  const notes = [...topics].map(({ text }) => text);
+  if (wantsPlaceDetails && topics.has(TRAVEL_TOPICS.food)) {
+    notes.push(`Địa chỉ quán ăn tham khảo tại Đà Nẵng:\n${FOOD_PLACES.join("\n")}`);
+  }
+  return { itinerary, wantsPlaceDetails, text: notes.join("\n") };
 }

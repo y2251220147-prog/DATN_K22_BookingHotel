@@ -57,7 +57,7 @@ Tạo file `.env` tại thư mục backend. Các tên biến được ứng dụ
 
 Không ghi giá trị bí mật vào README, mã nguồn, ảnh chụp hoặc Git. Chỉ cấu hình khóa của dịch vụ mà bạn thực sự sử dụng. Thay đổi biến môi trường thường yêu cầu khởi động lại backend/container.
 
-Chatbot thử lần lượt bộ chính, dự phòng 1 và dự phòng 2 khi kết nối quá thời gian hoặc nhà cung cấp báo lỗi xác thực, model, hạn mức hay máy chủ. Mỗi bộ dùng địa chỉ, model và key tương ứng. Toàn bộ các lượt gọi AI cho một tin nhắn dùng chung giới hạn 20 giây. Bộ vừa gặp lỗi được bỏ qua tạm thời để các tin nhắn sau có thể chuyển sang bộ còn hoạt động. Sau khi đổi biến trên VPS, tạo lại container backend để Docker nạp cấu hình mới.
+Model AI soạn câu trả lời cho khách và dùng dữ liệu phòng, bảng giá, tiện ích hoặc cẩm nang du lịch làm căn cứ tư vấn. Chatbot thử lần lượt bộ chính, dự phòng 1 và dự phòng 2 khi kết nối quá thời gian, câu trả lời bị cắt hoặc nhà cung cấp báo lỗi xác thực, model, hạn mức hay máy chủ. Các lượt gọi model cho một tin nhắn dùng chung giới hạn 48 giây. Khung chat chờ tối đa 55 giây để dành thêm thời gian tra dữ liệu và lưu lịch sử. Bộ vừa gặp lỗi kết nối hoặc cấu hình được bỏ qua tạm thời. Nếu các bộ đều gặp lỗi, chatbot thông báo khách có thể thử lại. Sau khi đổi biến trên VPS, tạo lại container backend để Docker nạp cấu hình mới.
 
 ## Lệnh có sẵn
 

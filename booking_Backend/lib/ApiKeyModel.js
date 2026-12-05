@@ -3,7 +3,9 @@ import { LLM } from "@langchain/core/language_models/llms";
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
 const DEFAULT_API_BASE_URL = "https://api1.shupremium.com/v1";
-const BACKUP_TIME_MS = 6000;
+// Chừa thời gian tra dữ liệu và lưu lịch sử trước khi khung chat hết hạn sau 55 giây.
+const CHAT_TIMEOUT_MS = 48_000;
+const BACKUP_TIME_MS = 9_000;
 const CONFIG_ERROR_CODES = new Set([
   "invalid_api_key", "model_not_found", "invalid_model", "unsupported_model",
   "model_not_supported", "insufficient_quota",
@@ -135,7 +137,7 @@ export async function callChatModel(prompt, options = {}) {
     throw new AiRequestError("Không có bộ AI sẵn sàng.", { code: "no_available_profile" });
   }
 
-  const deadline = performance.now() + (options.timeoutMs ?? 20_000);
+  const deadline = performance.now() + (options.timeoutMs ?? CHAT_TIMEOUT_MS);
   let lastError;
   for (const [index, profile] of candidates.entries()) {
     if ((cooldowns.get(profile.label) ?? 0) > Date.now()) continue;
@@ -151,8 +153,8 @@ export async function callChatModel(prompt, options = {}) {
       });
     } catch (error) {
       const cooldown = getCooldown(error);
-      if (!cooldown) throw error;
-      cooldowns.set(profile.label, Date.now() + cooldown);
+      if (!cooldown && error.code !== "output_too_long") throw error;
+      if (cooldown) cooldowns.set(profile.label, Date.now() + cooldown);
       console.warn(`[Chat AI] Bộ ${profile.label} lỗi:`, error.status ?? error.name, error.code ?? "");
       lastError = error;
     }
