@@ -71,19 +71,20 @@ export async function getRoomTypeRates() {
       _max: { originalPrice: true },
     }),
     prisma.roomType.findMany({
-      select: { id: true, name: true },
+      select: { id: true, name: true, maxOccupancy: true },
       orderBy: { name: "asc" },
     }),
   ]);
 
   const rateByType = new Map(rates.map((rate) => [rate.roomTypeId, rate]));
-  return roomTypes.flatMap(({ id, name }) => {
+  return roomTypes.flatMap(({ id, name, maxOccupancy }) => {
     const rate = rateByType.get(id);
     if (!rate) return [];
 
     return [{
       id,
       name,
+      maxOccupancy,
       minimum: Number(rate._min.originalPrice),
       maximum: Number(rate._max.originalPrice),
     }];

@@ -9,7 +9,7 @@ import { prisma } from "../lib/client.js";
 import { getDateRange } from "../lib/dateRange.js";
 import { formatPrice } from "../lib/format.js";
 import { searchNearbyPlaces } from "../lib/googleMap.js";
-import { getTravelKnowledge } from "../lib/travelKnowledge.js";
+import { getTravelAdvice } from "../lib/travelKnowledge.js";
 import { getChatSession, saveChatTurn } from "../repositories/chatSession.repo.js";
 import {
   extractEmail,
@@ -47,6 +47,7 @@ const hotelInfo = {
 
 const ROOM_SAMPLE_SIZE = 8;
 const RATE_LIST_SIZE = 20;
+const ROOM_SUGGESTION_LIMIT = 3;
 const ROOM_LOOKUP_TIMEOUT_MS = 3000;
 const WEATHER_LOOKUP_TIMEOUT_MS = 1800;
 const CHAT_TIMEOUT_MS = 20_000;
@@ -118,7 +119,7 @@ function getQuickHotelReply(message) {
 function getRoomImageSource(imageUrl) {
   if (typeof imageUrl !== "string") return null;
   const source = imageUrl.trim();
-  const isLocal = /^\/(?![\/\\])/.test(source) && !source.includes("\\");
+  const isLocal = /^\/(?![/\\])/.test(source) && !source.includes("\\");
   if (!isLocal && !/^https?:\/\//i.test(source)) return null;
 
   try {
@@ -152,7 +153,16 @@ function formatAvailableRooms({ roomInfo, count }) {
   ].join("\n\n");
 }
 
-async function getRoomRateReply() {
+function getGuestCountForRoomSuggestion(message) {
+  // Chỉ nhận câu hỏi về sức chứa thuần túy. Ngày ở hoặc các yêu cầu khác cần được xử lý theo cả câu hỏi.
+  const question = message.normalize("NFC").toLowerCase().trim()
+    .replace(/^["'“‘]+|["'”’.!?]+$/g, "").trim().replace(/\s+/g, " ");
+  const guestsFirst = /^(?:(?:tôi|mình|em|chúng tôi|gia đình(?: tôi| mình)?|nhóm(?: tôi| mình)?) )?(?:đi (?:cùng )?)?(?:gia đình )?(?:có )?(\d{1,5}) (?:người|khách),?(?: thì)? (?:nên chọn|nên đặt|nên ở|chọn|đặt|ở) (?:loại )?phòng nào$/;
+  const roomFirst = /^(?:(?:gợi ý|tư vấn)(?: cho (?:tôi|mình|em))? |nên chọn |nên đặt )?(?:loại )?phòng (?:nào )?(?:phù hợp )?cho (\d{1,5}) (?:người|khách)$/;
+  return Number(question.match(guestsFirst)?.[1] ?? question.match(roomFirst)?.[1]) || null;
+}
+
+async function getRoomRateReply(guestCount = null) {
   pendingRoomRates ??= getRoomTypeRates().finally(() => {
     pendingRoomRates = undefined;
   });
@@ -164,13 +174,31 @@ async function getRoomRateReply() {
     return "Hiện chưa có giá phòng tham khảo. Bạn có thể chọn ngày lưu trú trên website hoặc liên hệ lễ tân.";
   }
 
+  const suggestions = guestCount
+    ? rates.filter(({ maxOccupancy }) => maxOccupancy >= guestCount)
+      .sort((a, b) => a.maxOccupancy - b.maxOccupancy || a.minimum - b.minimum)
+      .slice(0, ROOM_SUGGESTION_LIMIT)
+    : rates.slice(0, RATE_LIST_SIZE);
+  if (suggestions.length === 0) {
+    return `Mình chưa tìm thấy loại phòng có sức chứa **${guestCount} người** trong danh sách. Bạn có thể xem phương án đặt nhiều phòng hoặc liên hệ lễ tân để được tư vấn.`;
+  }
+
   const origin = process.env.FRONTEND_URL?.replace(/\/$/, "") ?? "";
-  const lines = rates.slice(0, RATE_LIST_SIZE).map(({ id, name, minimum, maximum }) => {
+  const lines = suggestions.map(({ id, name, minimum, maximum, maxOccupancy }) => {
     const label = name.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&");
     const minPrice = formatPrice(minimum);
     const price = minimum === maximum ? minPrice : `${minPrice} – ${formatPrice(maximum)}`;
-    return `- [${label}](${origin}/rooms/${encodeURIComponent(id)}): **${price}/đêm**.`;
+    const capacity = guestCount ? `Tối đa **${maxOccupancy} khách** · ` : "";
+    return `- [${label}](${origin}/rooms/${encodeURIComponent(id)}): ${capacity}**${price}/đêm**.`;
   });
+  if (guestCount) {
+    return [
+      `Với **${guestCount} người**, bạn có thể tham khảo các loại phòng sau theo sức chứa.`,
+      lines.join("\n"),
+      "Giá trên là giá tham khảo theo đêm. Hãy chọn ngày nhận và trả phòng để kiểm tra phòng trống và giá thực tế.",
+    ].join("\n\n");
+  }
+
   const heading = rates.length > RATE_LIST_SIZE
     ? `**Giá phòng tham khảo** (${RATE_LIST_SIZE} loại phòng):`
     : "**Giá phòng tham khảo theo loại phòng:**";
@@ -194,14 +222,20 @@ export async function OpenAIService(message, sessionId) {
   }
 
   const wantsRoomRates = /^(bảng giá phòng|(?:cho tôi xem )?bảng giá các loại phòng(?: tại khách sạn)?(?: là bao nhiêu)?|giá phòng|cho tôi xem bảng giá phòng)[.!?]*$/i.test(message);
-  if (wantsRoomRates) {
-    const reply = await getRoomRateReply();
+  const guestCount = getGuestCountForRoomSuggestion(message);
+  if (wantsRoomRates || guestCount) {
+    const reply = await getRoomRateReply(guestCount);
     const history = await saveChatTurn(sessionId, previous, "room", message, reply);
     return { reply, history };
   }
 
-  const travelKnowledge = getTravelKnowledge(message);
-  const wantsMap = intent === "nearby" && !travelKnowledge;
+  const travelAdvice = getTravelAdvice(message);
+  if (travelAdvice?.quickReply) {
+    const history = await saveChatTurn(sessionId, previous, "nearby", message, travelAdvice.quickReply);
+    return { reply: travelAdvice.quickReply, history };
+  }
+
+  const wantsMap = intent === "nearby" && !travelAdvice;
   const wantsRoomList = /^(phòng còn trống|cho tôi xem danh sách phòng còn trống hiện tại)[.!?]*$/i.test(message);
   const [roomResult, mapResult, weatherResult] = await Promise.allSettled([
     intent === "room" ? getRoomContextWithDeadline(!wantsRoomList) : null,
@@ -254,7 +288,7 @@ Khi trả lời khách, hãy tuân theo các quy tắc sau:
 
 5. **Tone**: Thân thiện, chuyên nghiệp, nhiệt tình nhưng không lan man.
    - Nếu câu hỏi không liên quan, trả lời ngắn gọn và hướng khách quay lại chủ đề khách sạn.
-   - Chỉ trả lời về khách sạn, phòng và địa điểm xung quanh.
+   - Tư vấn về khách sạn, đặt phòng, ăn uống và du lịch ở Đà Nẵng cùng các điểm lân cận như Hội An, Huế.
    - Không tự bịa thông tin ngoài dữ liệu.
    - Khi khách hỏi tiếp chi tiết, trả lời cụ thể dựa trên dữ liệu có sẵn.
 
@@ -273,8 +307,8 @@ Trả lời ngắn gọn và đi thẳng vào câu hỏi. Không lặp lại l�
 
     // 5️⃣ TẠO PROMPT ĐỘNG DỰA TRÊN DỮ LIỆU CÓ
     let contextData = `Hôm nay là ${new Date().toLocaleDateString("vi-VN")}.`;
-    if (travelKnowledge) {
-      contextData += `\n\n=== CẨM NANG DU LỊCH ĐÀ NẴNG ===\n${travelKnowledge}`;
+    if (travelAdvice?.context) {
+      contextData += `\n\n=== CẨM NANG DU LỊCH ĐÀ NẴNG ===\n${travelAdvice.context}`;
     }
 
     // ===== THÊM THÔNG TIN PHÒNG (NẾU CÓ) =====
@@ -357,6 +391,7 @@ Trả lời ngắn gọn và đi thẳng vào câu hỏi. Không lặp lại l�
 QUAN TRỌNG: 
 - Chỉ dùng thông tin từ dữ liệu trên. Không bịa thêm.
 - Khi tư vấn du lịch hoặc ẩm thực, phải trả lời trực tiếp; luôn liệt kê tên địa điểm/quán, địa chỉ và link Google Maps nếu dữ liệu có sẵn. Không được từ chối chỉ vì câu hỏi không phải đặt phòng.
+- Khi lên lịch trình, chia theo số ngày đã hỏi và gợi ý ăn uống cùng tuyến tham quan. Dùng khách sạn làm điểm xuất phát và chừa thời gian theo giờ đến và rời đi. Tôn trọng ngân sách và các yêu cầu ăn uống. Chỉ nêu giá vé, giờ mở cửa và thành phần món ăn khi có thông tin xác nhận.
 - Nếu dữ liệu có ghi chú cần kiểm tra trước khi đi, hãy nói rõ đó là thông tin tham khảo và khuyến nghị khách xác nhận giờ mở cửa/giá.
 - Nếu khách hỏi chi tiết về một phòng/địa điểm cụ thể, hãy trả lời dựa trên dữ liệu đã có.
 - Nếu khách hỏi tiếp về chủ đề trước, hãy dựa vào ngữ cảnh cuộc hội thoại.
@@ -372,7 +407,8 @@ ${message}`;
     });
   } catch (error) {
     console.warn("[Chat AI] Không nhận được phản hồi:", error.status ?? error.name, error.code ?? "");
-    reply = "Xin lỗi, trợ lý AI đang bận hoặc tạm thời không phản hồi. Bạn có thể thử lại hoặc liên hệ lễ tân để được hỗ trợ.";
+    reply = travelAdvice?.fallbackReply ??
+      "Xin lỗi, trợ lý AI đang bận hoặc tạm thời không phản hồi. Bạn có thể thử lại hoặc liên hệ lễ tân để được hỗ trợ.";
   }
 
   const history = await saveChatTurn(sessionId, previous, intent, message, reply);
