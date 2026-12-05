@@ -22,6 +22,7 @@ import {
   checkRoomAVAILABLE,
   getRoom,
   getRoomType,
+  getRoomTypeRates,
   MiniStatsRepo,
 } from "../repositories/openai.repo.js";
 
@@ -47,10 +48,12 @@ const hotelInfo = {
 };
 
 const ROOM_SAMPLE_SIZE = 8;
+const RATE_LIST_SIZE = 20;
 const ROOM_LOOKUP_TIMEOUT_MS = 3000;
 const WEATHER_LOOKUP_TIMEOUT_MS = 1800;
 const CHAT_TIMEOUT_MS = 20_000;
 let pendingRooms;
+let pendingRoomRates;
 let cachedWeather;
 let pendingWeather;
 
@@ -151,6 +154,35 @@ function formatAvailableRooms({ roomInfo, count }) {
   ].join("\n\n");
 }
 
+async function getRoomRateReply() {
+  pendingRoomRates ??= getRoomTypeRates().finally(() => {
+    pendingRoomRates = undefined;
+  });
+  const rates = await withDeadline(pendingRoomRates, ROOM_LOOKUP_TIMEOUT_MS).catch(() => null);
+  if (rates === null) {
+    return "Mình chưa đọc được bảng giá phòng. Bạn có thể thử lại hoặc kiểm tra giá khi chọn ngày trên website.";
+  }
+  if (rates.length === 0) {
+    return "Hiện chưa có giá phòng tham khảo. Bạn có thể chọn ngày lưu trú trên website hoặc liên hệ lễ tân.";
+  }
+
+  const origin = process.env.FRONTEND_URL?.replace(/\/$/, "") ?? "";
+  const lines = rates.slice(0, RATE_LIST_SIZE).map(({ id, name, minimum, maximum }) => {
+    const label = name.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&");
+    const minPrice = formatPrice(minimum);
+    const price = minimum === maximum ? minPrice : `${minPrice} – ${formatPrice(maximum)}`;
+    return `- [${label}](${origin}/rooms/${encodeURIComponent(id)}): **${price}/đêm**.`;
+  });
+  const heading = rates.length > RATE_LIST_SIZE
+    ? `**Giá phòng tham khảo** (${RATE_LIST_SIZE} loại phòng):`
+    : "**Giá phòng tham khảo theo loại phòng:**";
+  return [
+    heading,
+    lines.join("\n"),
+    "Đây là giá gốc theo đêm. Giá đặt thực tế có thể thay đổi theo ngày lưu trú và ưu đãi. Hãy chọn ngày nhận và trả phòng trên website để xem giá áp dụng.",
+  ].join("\n\n");
+}
+
 export async function OpenAIService(message, sessionId) {
   const previous = await getChatSession(sessionId);
   const detected = detectIntent(message);
@@ -161,6 +193,13 @@ export async function OpenAIService(message, sessionId) {
   if (quickReply) {
     const history = await saveChatTurn(sessionId, previous, "hotel_info", message, quickReply);
     return { reply: quickReply, history };
+  }
+
+  const wantsRoomRates = /^(bảng giá phòng|(?:cho tôi xem )?bảng giá các loại phòng(?: tại khách sạn)?(?: là bao nhiêu)?|giá phòng|cho tôi xem bảng giá phòng)[.!?]*$/i.test(message);
+  if (wantsRoomRates) {
+    const reply = await getRoomRateReply();
+    const history = await saveChatTurn(sessionId, previous, "room", message, reply);
+    return { reply, history };
   }
 
   const travelKnowledge = getTravelKnowledge(message);

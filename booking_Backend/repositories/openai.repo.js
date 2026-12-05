@@ -61,6 +61,35 @@ export async function checkRoomAVAILABLE() {
 
   return { count };
 }
+
+export async function getRoomTypeRates() {
+  const [rates, roomTypes] = await Promise.all([
+    prisma.room.groupBy({
+      by: ["roomTypeId"],
+      where: { status: { not: "MAINTENANCE" }, originalPrice: { gt: 0 } },
+      _min: { originalPrice: true },
+      _max: { originalPrice: true },
+    }),
+    prisma.roomType.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+
+  const rateByType = new Map(rates.map((rate) => [rate.roomTypeId, rate]));
+  return roomTypes.flatMap(({ id, name }) => {
+    const rate = rateByType.get(id);
+    if (!rate) return [];
+
+    return [{
+      id,
+      name,
+      minimum: Number(rate._min.originalPrice),
+      maximum: Number(rate._max.originalPrice),
+    }];
+  });
+}
+
 const toNumberSafe = (v) => {
   if (v == null) return 0;
   // Prisma Decimal thường có toNumber()
