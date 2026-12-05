@@ -48,12 +48,16 @@ Tạo file `.env` tại thư mục backend. Các tên biến được ứng dụ
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Đăng nhập Google OAuth. |
 | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Thanh toán PayOS. |
 | `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET` | Thông báo thời gian thực từ máy chủ. |
-| `API_KEY_AI`, `AI_MODEL`, `AI_BASE_URL` | Khóa, tên model và địa chỉ API cho chatbot AI. |
+| `API_KEY_AI`, `AI_MODEL`, `AI_BASE_URL` | Bộ chính cho chatbot AI và các chức năng dùng model chung. |
+| `AI_FALLBACK_API_KEY`, `AI_FALLBACK_MODEL`, `AI_FALLBACK_BASE_URL` | Bộ dự phòng 1 cho chatbot khách hàng. Điền đủ ba biến để sử dụng. |
+| `AI_FALLBACK_2_API_KEY`, `AI_FALLBACK_2_MODEL`, `AI_FALLBACK_2_BASE_URL` | Bộ dự phòng 2 cho chatbot khách hàng, thử sau bộ dự phòng 1. Có thể để trống. |
 | `OPENAI_API_KEY` | Khóa OpenAI cho các luồng thử nghiệm/tích hợp đọc biến này. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Địa chỉ HTTPS và token có quyền đọc, ghi của cùng một cơ sở dữ liệu Upstash. Dùng cho lịch sử chatbot và bộ nhớ đệm loại phòng. |
 | `GOOGLEMAP_API_KEY`, `UNSPLASH_ACCESS_KEY` | Tích hợp bản đồ và hình ảnh ở các chức năng liên quan. |
 
 Không ghi giá trị bí mật vào README, mã nguồn, ảnh chụp hoặc Git. Chỉ cấu hình khóa của dịch vụ mà bạn thực sự sử dụng. Thay đổi biến môi trường thường yêu cầu khởi động lại backend/container.
+
+Chatbot thử lần lượt bộ chính, dự phòng 1 và dự phòng 2 khi kết nối quá thời gian hoặc nhà cung cấp báo lỗi xác thực, model, hạn mức hay máy chủ. Mỗi bộ dùng địa chỉ, model và key tương ứng. Toàn bộ các lượt gọi AI cho một tin nhắn dùng chung giới hạn 20 giây. Bộ vừa gặp lỗi được bỏ qua tạm thời để các tin nhắn sau có thể chuyển sang bộ còn hoạt động. Sau khi đổi biến trên VPS, tạo lại container backend để Docker nạp cấu hình mới.
 
 ## Lệnh có sẵn
 

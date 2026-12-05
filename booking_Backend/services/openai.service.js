@@ -1,7 +1,7 @@
 import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { RunnableSequence } from "@langchain/core/runnables";
 import axios from "axios";
-import { ModelAi } from "../lib/ApiKeyModel.js";
+import { ModelAi, callChatModel } from "../lib/ApiKeyModel.js";
 import { detectIntent } from "../lib/DetectIntent.js";
 import WeatherHeader from "../lib/Weather.js";
 import { generateBlogDraft } from "../lib/blog-draft.js";
@@ -26,9 +26,7 @@ import {
   MiniStatsRepo,
 } from "../repositories/openai.repo.js";
 
-const llm1 = new ModelAi({
-  apiKey: process.env.API_KEY_AI,
-});
+const llm1 = new ModelAi();
 
 // const llm = new DeepSeekLLM();
 
@@ -367,11 +365,10 @@ ${previousTurns ? `=== TRAO ĐỔI TRƯỚC ĐÓ ===\n${previousTurns}\n` : ""}
 === TIN NHẮN KHÁCH ===
 ${message}`;
 
-    reply = await llm1._call(userMessage, {
+    reply = await callChatModel(userMessage, {
       systemPrompt,
       timeoutMs: CHAT_TIMEOUT_MS,
       maxTokens: 900,
-      logErrors: false,
     });
   } catch (error) {
     console.warn("[Chat AI] Không nhận được phản hồi:", error.status ?? error.name, error.code ?? "");
