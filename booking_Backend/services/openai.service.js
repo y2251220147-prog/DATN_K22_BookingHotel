@@ -114,6 +114,22 @@ function getQuickHotelReply(message) {
   return null;
 }
 
+function getRoomImageSource(imageUrl) {
+  if (typeof imageUrl !== "string") return null;
+  const source = imageUrl.trim();
+  const isLocal = /^\/(?![\/\\])/.test(source) && !source.includes("\\");
+  if (!isLocal && !/^https?:\/\//i.test(source)) return null;
+
+  try {
+    const url = new URL(source, "https://image.invalid");
+    if (url.username || url.password) return null;
+    const image = isLocal ? url.pathname + url.search + url.hash : url.href;
+    return image.replace(/</g, "%3C").replace(/>/g, "%3E");
+  } catch {
+    return null;
+  }
+}
+
 function formatAvailableRooms({ roomInfo, count }) {
   if (count === 0) {
     return "Hiện chưa có phòng ở trạng thái sẵn sàng. Bạn có thể chọn ngày trên website để kiểm tra phòng cho kỳ lưu trú của mình.";
@@ -122,7 +138,10 @@ function formatAvailableRooms({ roomInfo, count }) {
   const origin = process.env.FRONTEND_URL?.replace(/\/$/, "") ?? "";
   const rooms = roomInfo.map((room) => {
     const link = `${origin}/rooms/${room.roomType.id}/${room.id}`;
-    return `- [Phòng ${room.roomNumber}](${link}) · ${room.roomType.name} · Giá tham khảo ${formatPrice(room.originalPrice)}/đêm.`;
+    const roomLabel = `Phòng ${room.roomNumber}`.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&");
+    const details = `- [${roomLabel}](${link}) · ${room.roomType.name} · Giá tham khảo ${formatPrice(room.originalPrice)}/đêm.`;
+    const image = getRoomImageSource(room.images?.[0]?.imageUrl);
+    return image ? `${details}\n\n  ![Ảnh ${roomLabel}](<${image}>)` : details;
   });
   const sample = count > roomInfo.length ? ` Dưới đây là ${roomInfo.length} phòng để bạn tham khảo.` : "";
   return [
